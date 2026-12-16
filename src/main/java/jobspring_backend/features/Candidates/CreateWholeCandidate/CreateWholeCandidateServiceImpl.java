@@ -10,7 +10,6 @@ import jobspring_backend.features.Candidates.CreateWholeCandidate.dto.requests.C
 import jobspring_backend.features.Candidates.CreateWholeCandidate.dto.responses.CreateWholeCandidateResponse;
 import jobspring_backend.features.Candidates.Education.EducationService;
 import jobspring_backend.features.Candidates.Education.dto.requests.CreateEducationRequest;
-import jobspring_backend.features.Candidates.JobLevel.JobLevelRepository;
 import jobspring_backend.features.Candidates.Language.LanguageService;
 import jobspring_backend.features.Candidates.Language.dto.requests.CreateCandidateLanguageRequest;
 import jobspring_backend.features.Candidates.Reference.ReferenceService;
@@ -32,7 +31,6 @@ import java.util.stream.Collectors;
 public class CreateWholeCandidateServiceImpl implements CreateWholeCandidateService {
 
     private final CandidateService candidateService;
-    private final JobLevelRepository jobLevelRepository;
     private final EducationService educationService;
     private final WorkExperienceService workExperienceService;
     private final LanguageService languageService;
@@ -50,9 +48,9 @@ public class CreateWholeCandidateServiceImpl implements CreateWholeCandidateServ
         }
         validate(request);
         UpdateCandidateRequest candidateRequest = validate(new UpdateCandidateRequest(
-            null, null, null, null, findJobLevelId(request.jobLevelName()),
-            request.industry(), request.address(), request.city(), request.country(),
-            request.githubUsername(), request.linkedinUsername(), request.portfolio(), request.description()
+            null, null, null, null, null,
+            request.industry(), request.address(), request.city(), null,
+            null, null, null, request.description()
         ));
         CandidateResponse candidate = candidateService.update(candidateId, candidateRequest);
         String creator = candidate.userId();
@@ -98,19 +96,6 @@ public class CreateWholeCandidateServiceImpl implements CreateWholeCandidateServ
             achievements.isEmpty() ? List.of() : achievementService.createMultiple(achievements),
             references.isEmpty() ? List.of() : referenceService.createMultiple(references)
         );
-    }
-
-    private Long findJobLevelId(String name) {
-        if (name == null || name.isBlank()) {
-            return null;
-        }
-        return jobLevelRepository.findAllByStatusTrue().stream()
-            .filter(level -> level.getName().equalsIgnoreCase(name.trim()))
-            .findFirst()
-            .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND, "Active job level not found with name: " + name
-            ))
-            .getJobLevelId();
     }
 
     private String createdBy(String value, String userId) {

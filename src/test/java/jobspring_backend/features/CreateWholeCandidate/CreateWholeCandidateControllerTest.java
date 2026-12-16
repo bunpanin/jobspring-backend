@@ -23,14 +23,9 @@ class CreateWholeCandidateControllerTest {
 
     private static final String JSON = """
         {
-          "jobLevelName": "Senior Level",
           "industry": "Information Technology",
-          "address": "Phnom Penh",
+          "address": "Toul Kork",
           "city": "Phnom Penh",
-          "country": "Cambodia",
-          "githubUsername": "panin-dev",
-          "linkedinUsername": "panin",
-          "portfolio": "https://example.com",
           "description": "Backend developer",
           "educations": [],
           "workExperiences": [],
@@ -58,8 +53,10 @@ class CreateWholeCandidateControllerTest {
 
         ArgumentCaptor<CreateWholeCandidateRequest> request = ArgumentCaptor.forClass(CreateWholeCandidateRequest.class);
         verify(service).save(eq(7L), request.capture());
-        assertEquals("Senior Level", request.getValue().jobLevelName());
-        assertEquals("https://example.com", request.getValue().portfolio());
+        assertEquals("Information Technology", request.getValue().industry());
+        assertEquals("Toul Kork", request.getValue().address());
+        assertEquals("Phnom Penh", request.getValue().city());
+        assertEquals("Backend developer", request.getValue().description());
         assertTrue(request.getValue().educations().isEmpty());
     }
 

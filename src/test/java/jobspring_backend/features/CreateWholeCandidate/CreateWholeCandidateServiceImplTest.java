@@ -67,10 +67,10 @@ class CreateWholeCandidateServiceImplTest {
         when(repository.findByCandidateIdAndIsDeletedFalse(7L)).thenReturn(Optional.of(existing));
         CandidateService candidateService = new CandidateServiceImpl(repository, fixture.levels);
         CreateWholeCandidateServiceImpl service = new CreateWholeCandidateServiceImpl(
-            candidateService, fixture.levels, fixture.educations, fixture.experiences, fixture.languages,
+            candidateService, fixture.educations, fixture.experiences, fixture.languages,
             fixture.achievements, fixture.references, VALIDATORS.getValidator());
         CreateWholeCandidateRequest request = new CreateWholeCandidateRequest(
-            null, "Finance", null, null, null, null, null, null, "Updated description", null, null, null, null, null);
+            "Finance", null, null, "Updated description", null, null, null, null, null);
 
         CreateWholeCandidateResponse result = service.save(7L, request);
 
@@ -98,7 +98,7 @@ class CreateWholeCandidateServiceImplTest {
         Fixture fixture = new Fixture();
         when(fixture.languages.createMultiple(anyList())).thenReturn(List.of());
         CreateWholeCandidateRequest request = new CreateWholeCandidateRequest(
-            null, null, null, null, null, null, null, null, null, null, null,
+            null, null, null, null, null, null,
             List.of(new CreateCandidateLanguageRequest(null, "English", 1L)), null, null);
 
         fixture.service.save(7L, request);
@@ -133,14 +133,14 @@ class CreateWholeCandidateServiceImplTest {
         ArgumentCaptor<UpdateCandidateRequest> captor = ArgumentCaptor.forClass(UpdateCandidateRequest.class);
         verify(fixture.candidates).update(eq(7L), captor.capture());
         verify(fixture.candidates, never()).create(any());
-        assertEquals(3L, captor.getValue().jobLevelId());
+        assertNull(captor.getValue().jobLevelId());
         assertEquals("Information Technology", captor.getValue().industry());
         assertEquals("Phnom Penh", captor.getValue().address());
         assertEquals("Phnom Penh", captor.getValue().city());
-        assertEquals("Cambodia", captor.getValue().country());
-        assertEquals("panin-dev", captor.getValue().githubUsername());
-        assertEquals("panin", captor.getValue().linkedinUsername());
-        assertEquals("https://example.com", captor.getValue().portfolio());
+        assertNull(captor.getValue().country());
+        assertNull(captor.getValue().githubUsername());
+        assertNull(captor.getValue().linkedinUsername());
+        assertNull(captor.getValue().portfolio());
         assertEquals("Backend developer", captor.getValue().description());
         assertEquals(7L, result.candidate().candidateId());
         assertEquals(List.of(), result.educations());
@@ -187,14 +187,16 @@ class CreateWholeCandidateServiceImplTest {
     }
 
     @Test
-    void rejectsAnUnknownJobLevelBeforeUpdatingTheCandidate() {
+    void rejectsAnIndustryExceedingTheExistingCandidateDtoLimit() {
         Fixture fixture = new Fixture();
-        when(fixture.levels.findAllByStatusTrue()).thenReturn(List.of());
+        CreateWholeCandidateRequest request = new CreateWholeCandidateRequest(
+            "a".repeat(51), null, null, null, null, null, null, null, null);
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-            () -> fixture.service.save(7L, fixture.request(null, null, null, null, null)));
+            () -> fixture.service.save(7L, request));
 
-        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        verify(fixture.candidates, never()).update(anyLong(), any());
         verify(fixture.candidates, never()).create(any());
     }
 
@@ -261,11 +263,9 @@ class CreateWholeCandidateServiceImplTest {
         final AchievementService achievements = mock(AchievementService.class);
         final ReferenceService references = mock(ReferenceService.class);
         final CreateWholeCandidateServiceImpl service = new CreateWholeCandidateServiceImpl(
-            candidates, levels, educations, experiences, languages, achievements, references, VALIDATORS.getValidator());
+            candidates, educations, experiences, languages, achievements, references, VALIDATORS.getValidator());
 
         Fixture() {
-            when(levels.findAllByStatusTrue()).thenReturn(List.of(JobLevel.builder()
-                .jobLevelId(3L).name("Senior Level").status(true).build()));
             when(candidates.update(eq(7L), any())).thenReturn(new CandidateResponse(
                 7L, "panin", null, null, null, null, 3L, "Senior Level", "Information Technology",
                 "Phnom Penh", "Phnom Penh", "Cambodia", "panin-dev", "panin", "https://example.com",
@@ -275,9 +275,8 @@ class CreateWholeCandidateServiceImplTest {
         CreateWholeCandidateRequest request(List<CreateEducationRequest> education,
                 List<CreateWorkExperienceRequest> work, List<CreateCandidateLanguageRequest> language,
                 List<CreateAchievementRequest> achievement, List<CreateReferenceRequest> reference) {
-            return new CreateWholeCandidateRequest("Senior Level", "Information Technology", "Phnom Penh",
-                "Phnom Penh", "Cambodia", "panin-dev", "panin", "https://example.com", "Backend developer",
-                education, work, language, achievement, reference);
+            return new CreateWholeCandidateRequest("Information Technology", "Phnom Penh", "Phnom Penh",
+                "Backend developer", education, work, language, achievement, reference);
         }
 
         CreateWholeCandidateRequest fullRequest() {
