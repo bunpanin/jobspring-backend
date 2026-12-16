@@ -22,6 +22,7 @@ import jobspring_backend.features.Candidates.Language.LanguageService;
 import jobspring_backend.features.Candidates.Language.dto.requests.CreateCandidateLanguageRequest;
 import jobspring_backend.features.Candidates.Reference.ReferenceService;
 import jobspring_backend.features.Candidates.Reference.dto.requests.CreateReferenceRequest;
+import jobspring_backend.features.Candidates.Skill.SkillService;
 import jobspring_backend.features.Candidates.WorkExperience.WorkExperienceService;
 import jobspring_backend.features.Candidates.WorkExperience.dto.requests.CreateWorkExperienceRequest;
 import org.junit.jupiter.api.AfterAll;
@@ -65,7 +66,9 @@ class CreateWholeCandidateServiceImplTest {
             .githubUsername("existing-github").linkedinUsername("existing-linkedin")
             .portfolio("https://existing.example.com").description("Existing description").build();
         when(repository.findByCandidateIdAndIsDeletedFalse(7L)).thenReturn(Optional.of(existing));
-        CandidateService candidateService = new CandidateServiceImpl(repository, fixture.levels);
+        CandidateService candidateService = new CandidateServiceImpl(repository, fixture.levels,
+            fixture.educations, fixture.experiences, fixture.languages, fixture.achievements,
+            fixture.references, mock(SkillService.class));
         CreateWholeCandidateServiceImpl service = new CreateWholeCandidateServiceImpl(
             candidateService, fixture.educations, fixture.experiences, fixture.languages,
             fixture.achievements, fixture.references, VALIDATORS.getValidator());
@@ -269,7 +272,8 @@ class CreateWholeCandidateServiceImplTest {
             when(candidates.update(eq(7L), any())).thenReturn(new CandidateResponse(
                 7L, "panin", null, null, null, null, 3L, "Senior Level", "Information Technology",
                 "Phnom Penh", "Phnom Penh", "Cambodia", "panin-dev", "panin", "https://example.com",
-                "Backend developer", false, LocalDate.of(2026, 12, 16)));
+                "Backend developer", false, LocalDate.of(2026, 12, 16),
+                null, null, null, null, null, null));
         }
 
         CreateWholeCandidateRequest request(List<CreateEducationRequest> education,

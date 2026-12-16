@@ -1,10 +1,16 @@
 package jobspring_backend.features.Candidates.Candidate;
+import jobspring_backend.features.Candidates.Achievement.AchievementService;
 import jobspring_backend.features.Candidates.Candidate.dto.requests.CreateCandidateRequest;
 import jobspring_backend.features.Candidates.Candidate.dto.requests.UpdateCandidateRequest;
 import jobspring_backend.features.Candidates.Candidate.dto.responses.CandidateResponse;
 import jobspring_backend.features.Candidates.Candidate.entity.Candidate;
+import jobspring_backend.features.Candidates.Education.EducationService;
 import jobspring_backend.features.Candidates.JobLevel.JobLevelRepository;
 import jobspring_backend.features.Candidates.JobLevel.entity.JobLevel;
+import jobspring_backend.features.Candidates.Language.LanguageService;
+import jobspring_backend.features.Candidates.Reference.ReferenceService;
+import jobspring_backend.features.Candidates.Skill.SkillService;
+import jobspring_backend.features.Candidates.WorkExperience.WorkExperienceService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -20,6 +26,12 @@ public class CandidateServiceImpl implements CandidateService {
 
     private final CandidateRepository candidateRepository;
     private final JobLevelRepository jobLevelRepository;
+    private final EducationService educationService;
+    private final WorkExperienceService workExperienceService;
+    private final LanguageService languageService;
+    private final AchievementService achievementService;
+    private final ReferenceService referenceService;
+    private final SkillService skillService;
 
     @Override
     @Transactional
@@ -69,7 +81,7 @@ public class CandidateServiceImpl implements CandidateService {
     @Transactional(readOnly = true)
     public CandidateResponse getById(Long id) {
         Candidate candidate = findCandidate(id);
-        return mapToResponse(candidate);
+        return mapToResponse(candidate, true);
     }
 
 
@@ -186,6 +198,10 @@ public class CandidateServiceImpl implements CandidateService {
     }
 
     private CandidateResponse mapToResponse(Candidate candidate) {
+        return mapToResponse(candidate, false);
+    }
+
+    private CandidateResponse mapToResponse(Candidate candidate, boolean includeDetails) {
         JobLevel jobLevel = candidate.getJobLevel();
 
         return new CandidateResponse(
@@ -206,7 +222,13 @@ public class CandidateServiceImpl implements CandidateService {
                 candidate.getPortfolio(),
                 candidate.getDescription(),
                 candidate.isDeleted(),
-                candidate.getCreatedAt()
+                candidate.getCreatedAt(),
+                includeDetails ? educationService.getByCandidateId(candidate.getCandidateId()) : null,
+                includeDetails ? workExperienceService.getByCandidateId(candidate.getCandidateId()) : null,
+                includeDetails ? languageService.getByCandidateId(candidate.getCandidateId()) : null,
+                includeDetails ? achievementService.getByCandidateId(candidate.getCandidateId()) : null,
+                includeDetails ? referenceService.getByCandidateId(candidate.getCandidateId()) : null,
+                includeDetails ? skillService.getByCandidateId(candidate.getCandidateId()) : null
         );
     }
 }
