@@ -23,6 +23,9 @@ import jobspring_backend.features.Candidates.Language.dto.requests.CreateCandida
 import jobspring_backend.features.Candidates.Reference.ReferenceService;
 import jobspring_backend.features.Candidates.Reference.dto.requests.CreateReferenceRequest;
 import jobspring_backend.features.Candidates.Skill.SkillService;
+import jobspring_backend.features.Candidates.SocialMedia.SocialMediaService;
+import jobspring_backend.features.Candidates.SocialMedia.dto.requests.CreateSocialMediaRequest;
+import jobspring_backend.features.Candidates.SocialMedia.dto.responses.SocialMediaResponse;
 import jobspring_backend.features.Candidates.WorkExperience.WorkExperienceService;
 import jobspring_backend.features.Candidates.WorkExperience.dto.requests.CreateWorkExperienceRequest;
 import org.junit.jupiter.api.AfterAll;
@@ -71,9 +74,9 @@ class CreateWholeCandidateServiceImplTest {
             fixture.references, mock(SkillService.class));
         CreateWholeCandidateServiceImpl service = new CreateWholeCandidateServiceImpl(
             candidateService, fixture.educations, fixture.experiences, fixture.languages,
-            fixture.achievements, fixture.references, VALIDATORS.getValidator());
+            fixture.achievements, fixture.references, fixture.socialMedia, VALIDATORS.getValidator());
         CreateWholeCandidateRequest request = new CreateWholeCandidateRequest(
-            "Finance", null, null, "Updated description", null, null, null, null, null);
+            "Finance", null, null, "Updated description", null, null, null, null, null, null);
 
         CreateWholeCandidateResponse result = service.save(7L, request);
 
@@ -84,16 +87,16 @@ class CreateWholeCandidateServiceImplTest {
         assertEquals("Existing address", result.candidate().address());
         assertEquals("Existing city", result.candidate().city());
         assertEquals("Cambodia", result.candidate().country());
-        assertEquals("existing-github", result.candidate().githubUsername());
-        assertEquals("existing-linkedin", result.candidate().linkedinUsername());
-        assertEquals("https://existing.example.com", result.candidate().portfolio());
-        assertEquals(3L, result.candidate().jobLevelId());
+        assertEquals("existing-github", existing.getGithubUsername());
+        assertEquals("existing-linkedin", existing.getLinkedinUsername());
+        assertEquals("https://existing.example.com", existing.getPortfolio());
+        assertEquals(3L, existing.getJobLevel().getJobLevelId());
         assertEquals("male", result.candidate().gender());
         assertEquals("012345678", result.candidate().contactNumber());
         assertEquals(LocalDate.of(2000, 1, 1), result.candidate().dateOfBirth());
-        assertEquals("Developer", result.candidate().jobTitle());
+        assertEquals("Developer", existing.getJobTitle());
         verify(repository, never()).save(any());
-        verifyNoInteractions(fixture.educations, fixture.experiences, fixture.languages, fixture.achievements, fixture.references);
+        verifyNoInteractions(fixture.educations, fixture.experiences, fixture.languages, fixture.achievements, fixture.references, fixture.socialMedia);
     }
 
     @Test
@@ -102,7 +105,7 @@ class CreateWholeCandidateServiceImplTest {
         when(fixture.languages.createMultiple(anyList())).thenReturn(List.of());
         CreateWholeCandidateRequest request = new CreateWholeCandidateRequest(
             null, null, null, null, null, null,
-            List.of(new CreateCandidateLanguageRequest(null, "English", 1L)), null, null);
+            List.of(new CreateCandidateLanguageRequest(null, "English", 1L)), null, null, null);
 
         fixture.service.save(7L, request);
 
@@ -110,7 +113,7 @@ class CreateWholeCandidateServiceImplTest {
             null, null, null, null, null, null, null, null, null, null, null, null, null));
         verify(fixture.candidates, never()).create(any());
         verify(fixture.languages).createMultiple(List.of(new CreateCandidateLanguageRequest(7L, "English", 1L)));
-        verifyNoInteractions(fixture.levels, fixture.educations, fixture.experiences, fixture.achievements, fixture.references);
+        verifyNoInteractions(fixture.levels, fixture.educations, fixture.experiences, fixture.achievements, fixture.references, fixture.socialMedia);
     }
 
     @Test
@@ -124,7 +127,7 @@ class CreateWholeCandidateServiceImplTest {
 
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
         verify(fixture.candidates, never()).create(any());
-        verifyNoInteractions(fixture.educations, fixture.experiences, fixture.languages, fixture.achievements, fixture.references);
+        verifyNoInteractions(fixture.educations, fixture.experiences, fixture.languages, fixture.achievements, fixture.references, fixture.socialMedia);
     }
 
     @Test
@@ -151,7 +154,8 @@ class CreateWholeCandidateServiceImplTest {
         assertEquals(List.of(), result.languages());
         assertEquals(List.of(), result.achievements());
         assertEquals(List.of(), result.references());
-        verifyNoInteractions(fixture.educations, fixture.experiences, fixture.languages, fixture.achievements, fixture.references);
+        assertEquals(List.of(), result.socialMedia());
+        verifyNoInteractions(fixture.educations, fixture.experiences, fixture.languages, fixture.achievements, fixture.references, fixture.socialMedia);
     }
 
     @Test
@@ -162,6 +166,7 @@ class CreateWholeCandidateServiceImplTest {
         when(fixture.languages.createMultiple(anyList())).thenReturn(List.of());
         when(fixture.achievements.createMultiple(anyList())).thenReturn(List.of());
         when(fixture.references.createMultiple(anyList())).thenReturn(List.of());
+        when(fixture.socialMedia.createMultiple(anyList())).thenReturn(List.of());
 
         fixture.service.save(7L, fixture.fullRequest());
 
@@ -187,13 +192,16 @@ class CreateWholeCandidateServiceImplTest {
             && rows.getFirst().candidateId().equals(7L)
             && rows.getFirst().fullName().equals("Manager")
             && rows.getFirst().createdBy().equals("panin")));
+        verify(fixture.socialMedia).createMultiple(List.of(
+            new CreateSocialMediaRequest(7L, "GitHub", "https://github.com/panin-dev")
+        ));
     }
 
     @Test
     void rejectsAnIndustryExceedingTheExistingCandidateDtoLimit() {
         Fixture fixture = new Fixture();
         CreateWholeCandidateRequest request = new CreateWholeCandidateRequest(
-            "a".repeat(51), null, null, null, null, null, null, null, null);
+            "a".repeat(51), null, null, null, null, null, null, null, null, null);
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
             () -> fixture.service.save(7L, request));
@@ -214,7 +222,7 @@ class CreateWholeCandidateServiceImplTest {
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
         assertTrue(exception.getReason().contains("Institution is required"));
-        verifyNoInteractions(fixture.educations, fixture.experiences, fixture.languages, fixture.achievements, fixture.references);
+        verifyNoInteractions(fixture.educations, fixture.experiences, fixture.languages, fixture.achievements, fixture.references, fixture.socialMedia);
     }
 
     @Test
@@ -257,6 +265,113 @@ class CreateWholeCandidateServiceImplTest {
         assertEquals(1, transactions.rollbacks);
     }
 
+    @Test
+    void createsSocialMediaUsingThePathCandidateIdAndReturnsSavedRecords() {
+        Fixture fixture = new Fixture();
+        List<SocialMediaResponse> saved = List.of(
+            new SocialMediaResponse(31L, 7L, "GitHub", "https://github.com/panin-dev", LocalDate.of(2026, 12, 17)),
+            new SocialMediaResponse(32L, 7L, "LinkedIn", "https://linkedin.com/in/panin", LocalDate.of(2026, 12, 17))
+        );
+        when(fixture.socialMedia.createMultiple(anyList())).thenReturn(saved);
+        CreateWholeCandidateRequest request = fixture.socialMediaRequest(List.of(
+            new CreateSocialMediaRequest(999L, "GitHub", "https://github.com/panin-dev"),
+            new CreateSocialMediaRequest(null, "LinkedIn", "https://linkedin.com/in/panin")
+        ));
+
+        CreateWholeCandidateResponse result = fixture.service.save(7L, request);
+
+        verify(fixture.socialMedia).createMultiple(List.of(
+            new CreateSocialMediaRequest(7L, "GitHub", "https://github.com/panin-dev"),
+            new CreateSocialMediaRequest(7L, "LinkedIn", "https://linkedin.com/in/panin")
+        ));
+        assertEquals(saved, result.socialMedia());
+        assertEquals(7L, result.candidate().candidateId());
+        verifyNoInteractions(fixture.educations, fixture.experiences, fixture.languages,
+            fixture.achievements, fixture.references);
+    }
+
+    @Test
+    void skipsAnExplicitlyEmptySocialMediaList() {
+        Fixture fixture = new Fixture();
+
+        CreateWholeCandidateResponse result = fixture.service.save(7L, fixture.socialMediaRequest(List.of()));
+
+        assertEquals(List.of(), result.socialMedia());
+        verifyNoInteractions(fixture.socialMedia);
+    }
+
+    @Test
+    void validatesSocialMediaNamesBeforeSavingAnyChildren() {
+        for (String name : Arrays.asList(null, "", "   ", "a".repeat(101))) {
+            Fixture fixture = new Fixture();
+            CreateWholeCandidateRequest request = fixture.socialMediaRequest(List.of(
+                new CreateSocialMediaRequest(null, name, null)
+            ));
+
+            ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> fixture.service.save(7L, request));
+
+            assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+            verifyNoInteractions(fixture.educations, fixture.experiences, fixture.languages,
+                fixture.achievements, fixture.references, fixture.socialMedia);
+        }
+    }
+
+    @Test
+    void rejectsNullSocialMediaEntriesBeforeUpdatingTheCandidate() {
+        Fixture fixture = new Fixture();
+        CreateWholeCandidateRequest request = fixture.socialMediaRequest(
+            Arrays.asList((CreateSocialMediaRequest) null)
+        );
+
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+            () -> fixture.service.save(7L, request));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        verify(fixture.candidates, never()).update(anyLong(), any());
+        verifyNoInteractions(fixture.socialMedia);
+    }
+
+    @Test
+    void rollsBackTheOuterTransactionWhenSavingSocialMediaFails() {
+        Fixture fixture = new Fixture();
+        RecordingTransactions transactions = new RecordingTransactions();
+        TransactionInterceptor interceptor = new TransactionInterceptor();
+        interceptor.setTransactionManager(transactions);
+        interceptor.setTransactionAttributeSource(new AnnotationTransactionAttributeSource());
+        ProxyFactory proxy = new ProxyFactory(fixture.service);
+        proxy.setInterfaces(CreateWholeCandidateService.class);
+        proxy.addAdvice(interceptor);
+        CreateWholeCandidateService service = (CreateWholeCandidateService) proxy.getProxy();
+        when(fixture.socialMedia.createMultiple(anyList())).thenThrow(
+            new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid social media")
+        );
+
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+            () -> service.save(7L, fixture.socialMediaRequest(List.of(
+                new CreateSocialMediaRequest(null, "GitHub", null)
+            ))));
+
+        assertEquals("Invalid social media", exception.getReason());
+        assertEquals(0, transactions.commits);
+        assertEquals(1, transactions.rollbacks);
+    }
+
+    @Test
+    void validatesSocialMediaLinkLengthBeforeSavingChildren() {
+        Fixture fixture = new Fixture();
+        CreateWholeCandidateRequest request = fixture.socialMediaRequest(List.of(
+            new CreateSocialMediaRequest(null, "GitHub", "a".repeat(2049))
+        ));
+
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+            () -> fixture.service.save(7L, request));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        verifyNoInteractions(fixture.educations, fixture.experiences, fixture.languages,
+            fixture.achievements, fixture.references, fixture.socialMedia);
+    }
+
     private static class Fixture {
         final CandidateService candidates = mock(CandidateService.class);
         final JobLevelRepository levels = mock(JobLevelRepository.class);
@@ -265,14 +380,15 @@ class CreateWholeCandidateServiceImplTest {
         final LanguageService languages = mock(LanguageService.class);
         final AchievementService achievements = mock(AchievementService.class);
         final ReferenceService references = mock(ReferenceService.class);
+        final SocialMediaService socialMedia = mock(SocialMediaService.class);
         final CreateWholeCandidateServiceImpl service = new CreateWholeCandidateServiceImpl(
-            candidates, educations, experiences, languages, achievements, references, VALIDATORS.getValidator());
+            candidates, educations, experiences, languages, achievements, references, socialMedia, VALIDATORS.getValidator());
 
         Fixture() {
             when(candidates.update(eq(7L), any())).thenReturn(new CandidateResponse(
-                7L, "panin", null, null, null, null, 3L, "Senior Level", "Information Technology",
-                "Phnom Penh", "Phnom Penh", "Cambodia", "panin-dev", "panin", "https://example.com",
-                "Backend developer", false, LocalDate.of(2026, 12, 16),
+                7L, "panin", null, null, null, "Information Technology",
+                "Phnom Penh", "Phnom Penh", "Cambodia", "Backend developer",
+                false, LocalDate.of(2026, 12, 16),
                 null, null, null, null, null, null));
         }
 
@@ -280,18 +396,26 @@ class CreateWholeCandidateServiceImplTest {
                 List<CreateWorkExperienceRequest> work, List<CreateCandidateLanguageRequest> language,
                 List<CreateAchievementRequest> achievement, List<CreateReferenceRequest> reference) {
             return new CreateWholeCandidateRequest("Information Technology", "Phnom Penh", "Phnom Penh",
-                "Backend developer", education, work, language, achievement, reference);
+                "Backend developer", education, work, language, achievement, reference, null);
+        }
+
+        CreateWholeCandidateRequest socialMediaRequest(List<CreateSocialMediaRequest> socialMedia) {
+            return new CreateWholeCandidateRequest(
+                null, null, null, null, null, null, null, null, null, socialMedia
+            );
         }
 
         CreateWholeCandidateRequest fullRequest() {
-            return request(
+            return new CreateWholeCandidateRequest(
+                "Information Technology", "Phnom Penh", "Phnom Penh", "Backend developer",
                 List.of(new CreateEducationRequest(999L, "University", 2L, "Computer Science", "Phnom Penh",
                     "Cambodia", LocalDate.of(2020, 1, 1), LocalDate.of(2024, 1, 1), false, false, null)),
                 List.of(new CreateWorkExperienceRequest(null, "Developer", 3L, "Company", null, "Phnom Penh",
                     "Cambodia", null, LocalDate.of(2024, 1, 1), null, true, "Build APIs")),
                 List.of(new CreateCandidateLanguageRequest(null, "English", 1L)),
                 List.of(new CreateAchievementRequest(null, "Certificate", LocalDate.of(2025, 1, 1), "Passed", null)),
-                List.of(new CreateReferenceRequest(null, "Manager", "Lead", "Company", "012345678", null, null)));
+                List.of(new CreateReferenceRequest(null, "Manager", "Lead", "Company", "012345678", null, null)),
+                List.of(new CreateSocialMediaRequest(999L, "GitHub", "https://github.com/panin-dev")));
         }
     }
 

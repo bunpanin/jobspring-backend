@@ -14,6 +14,8 @@ import jobspring_backend.features.Candidates.Language.LanguageService;
 import jobspring_backend.features.Candidates.Language.dto.requests.CreateCandidateLanguageRequest;
 import jobspring_backend.features.Candidates.Reference.ReferenceService;
 import jobspring_backend.features.Candidates.Reference.dto.requests.CreateReferenceRequest;
+import jobspring_backend.features.Candidates.SocialMedia.SocialMediaService;
+import jobspring_backend.features.Candidates.SocialMedia.dto.requests.CreateSocialMediaRequest;
 import jobspring_backend.features.Candidates.WorkExperience.WorkExperienceService;
 import jobspring_backend.features.Candidates.WorkExperience.dto.requests.CreateWorkExperienceRequest;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +38,7 @@ public class CreateWholeCandidateServiceImpl implements CreateWholeCandidateServ
     private final LanguageService languageService;
     private final AchievementService achievementService;
     private final ReferenceService referenceService;
+    private final SocialMediaService socialMediaService;
     private final Validator validator;
 
     @Override
@@ -87,6 +90,11 @@ public class CreateWholeCandidateServiceImpl implements CreateWholeCandidateServ
                 reference.phoneNumber(), reference.email(), createdBy(reference.createdBy(), creator)
             )))
             .toList();
+        List<CreateSocialMediaRequest> socialMedia = request.socialMedia().stream()
+            .map(media -> validate(new CreateSocialMediaRequest(
+                candidateId, media.socialMediaName(), media.socialMediaLink()
+            )))
+            .toList();
 
         return new CreateWholeCandidateResponse(
             candidate,
@@ -94,7 +102,8 @@ public class CreateWholeCandidateServiceImpl implements CreateWholeCandidateServ
             workExperiences.isEmpty() ? List.of() : workExperienceService.createMultiple(workExperiences),
             languages.isEmpty() ? List.of() : languageService.createMultiple(languages),
             achievements.isEmpty() ? List.of() : achievementService.createMultiple(achievements),
-            references.isEmpty() ? List.of() : referenceService.createMultiple(references)
+            references.isEmpty() ? List.of() : referenceService.createMultiple(references),
+            socialMedia.isEmpty() ? List.of() : socialMediaService.createMultiple(socialMedia)
         );
     }
 

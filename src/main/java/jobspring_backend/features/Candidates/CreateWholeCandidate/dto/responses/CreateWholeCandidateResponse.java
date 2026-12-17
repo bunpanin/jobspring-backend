@@ -6,6 +6,7 @@ import jobspring_backend.features.Candidates.WorkExperience.dto.responses.WorkEx
 import jobspring_backend.features.Candidates.Language.dto.responses.CandidateLanguageResponse;
 import jobspring_backend.features.Candidates.Achievement.dto.responses.AchievementResponse;
 import jobspring_backend.features.Candidates.Reference.dto.responses.ReferenceResponse;
+import jobspring_backend.features.Candidates.SocialMedia.dto.responses.SocialMediaResponse;
 
 import java.util.List;
 
@@ -15,6 +16,7 @@ public record CreateWholeCandidateResponse(
     List<WorkExperienceResponse> workExperiences,
     List<CandidateLanguageResponse> languages,
     List<AchievementResponse> achievements,
-    List<ReferenceResponse> references
+    List<ReferenceResponse> references,
+    List<SocialMediaResponse> socialMedia
 ) {
 }

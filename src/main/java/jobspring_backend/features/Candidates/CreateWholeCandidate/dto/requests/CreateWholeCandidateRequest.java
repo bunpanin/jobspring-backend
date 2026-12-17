@@ -6,6 +6,7 @@ import jobspring_backend.features.Candidates.WorkExperience.dto.requests.CreateW
 import jobspring_backend.features.Candidates.Language.dto.requests.CreateCandidateLanguageRequest;
 import jobspring_backend.features.Candidates.Achievement.dto.requests.CreateAchievementRequest;
 import jobspring_backend.features.Candidates.Reference.dto.requests.CreateReferenceRequest;
+import jobspring_backend.features.Candidates.SocialMedia.dto.requests.CreateSocialMediaRequest;
 
 import java.util.List;
 
@@ -18,7 +19,8 @@ public record CreateWholeCandidateRequest(
     List<@NotNull CreateWorkExperienceRequest> workExperiences,
     List<@NotNull CreateCandidateLanguageRequest> languages,
     List<@NotNull CreateAchievementRequest> achievements,
-    List<@NotNull CreateReferenceRequest> references
+    List<@NotNull CreateReferenceRequest> references,
+    List<@NotNull CreateSocialMediaRequest> socialMedia
 ) {
     public CreateWholeCandidateRequest {
         educations = educations == null ? List.of() : educations;
@@ -26,5 +28,6 @@ public record CreateWholeCandidateRequest(
         languages = languages == null ? List.of() : languages;
         achievements = achievements == null ? List.of() : achievements;
         references = references == null ? List.of() : references;
+        socialMedia = socialMedia == null ? List.of() : socialMedia;
     }
 }
