@@ -12,5 +12,4 @@ public interface CandidateService {
     CandidateResponse getByUserId(String userId);
     CandidateResponse update(Long id, UpdateCandidateRequest request);
     void delete(Long id);
-
 }
