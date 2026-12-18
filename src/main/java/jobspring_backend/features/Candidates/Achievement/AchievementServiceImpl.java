@@ -113,7 +113,6 @@ public class AchievementServiceImpl implements AchievementService {
             .title(request.title().trim())
             .achievementDate(request.achievementDate())
             .description(trim(request.description()))
-            .createdBy(trim(request.createdBy()))
             .isDeleted(false)
             .build();
     }
@@ -147,7 +146,6 @@ public class AchievementServiceImpl implements AchievementService {
             achievement.getTitle(),
             achievement.getAchievementDate(),
             achievement.getDescription(),
-            achievement.getCreatedBy(),
             achievement.getCreatedDate()
         );
     }

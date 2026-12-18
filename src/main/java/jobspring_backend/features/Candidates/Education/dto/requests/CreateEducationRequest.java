@@ -29,7 +29,6 @@ public record CreateEducationRequest(
     LocalDate startDate,
     LocalDate endDate,
     Boolean isCurrent,
-    Boolean isHidden,
-    String createdBy
+    Boolean isHidden
 ) {
 }

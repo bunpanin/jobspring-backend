@@ -33,9 +33,6 @@ public class Achievement {
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 
-    @Column(name = "created_by", length = 100)
-    private String createdBy;
-
     @Column(name = "created_date")
     private LocalDate createdDate;
 

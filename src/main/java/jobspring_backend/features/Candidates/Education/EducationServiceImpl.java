@@ -107,7 +107,7 @@ public class EducationServiceImpl implements EducationService {
 
         Major major = education.getMajor();
         if (request.majorName() != null) {
-            major = findOrCreateMajor(request.majorName(), education.getCreatedBy());
+            major = findOrCreateMajor(request.majorName(), education.getCandidate().getCandidateId());
         }
         EducationLevel educationLevel = education.getEducationLevel();
         if (request.educationLevelId() != null) {
@@ -146,7 +146,7 @@ public class EducationServiceImpl implements EducationService {
         LocalDate endDate = isCurrent ? null : request.endDate();
         validateDates(request.startDate(), endDate, isCurrent);
 
-        Major major = findOrCreateMajor(request.majorName(), request.createdBy());
+        Major major = findOrCreateMajor(request.majorName(), candidate.getCandidateId());
         EducationLevel educationLevel = findEducationLevel(request.educationLevelId());
 
         return Education.builder()
@@ -159,7 +159,6 @@ public class EducationServiceImpl implements EducationService {
             .startDate(request.startDate())
             .endDate(endDate)
             .isCurrent(isCurrent)
-            .createdBy(normalizeOptional(request.createdBy()))
             .isDeleted(false)
             .build();
     }
@@ -191,7 +190,7 @@ public class EducationServiceImpl implements EducationService {
             ));
     }
 
-    private Major findOrCreateMajor(String majorName, String createdBy) {
+    private Major findOrCreateMajor(String majorName, Long candidateId) {
         String normalizedName = normalizeOptional(majorName);
         if (normalizedName == null) {
             return null;
@@ -202,7 +201,7 @@ public class EducationServiceImpl implements EducationService {
             .orElseGet(() -> majorRepository.save(
                 Major.builder()
                     .name(normalizedName)
-                    .createdBy(normalizeOptional(createdBy))
+                    .createdBy(candidateId.toString())
                     .isDeleted(false)
                     .build()
             ));
@@ -250,7 +249,6 @@ public class EducationServiceImpl implements EducationService {
             education.getStartDate(),
             education.getEndDate(),
             education.getIsCurrent(),
-            education.getCreatedBy(),
             education.getCreatedDate()
         );
     }

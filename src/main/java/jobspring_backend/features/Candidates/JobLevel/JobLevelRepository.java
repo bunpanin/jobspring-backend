@@ -6,7 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface JobLevelRepository extends JpaRepository<JobLevel,Long> {
-    List<JobLevel> findAllByStatusTrue();
+    List<JobLevel> findAllByIsDeletedFalse();
     boolean existsByNameIgnoreCase(String name);
     boolean existsByNameIgnoreCaseAndJobLevelIdNot(String name, Long jobLevelId);
 }

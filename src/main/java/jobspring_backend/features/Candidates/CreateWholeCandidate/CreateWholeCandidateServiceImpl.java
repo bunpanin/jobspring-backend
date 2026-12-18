@@ -62,7 +62,7 @@ public class CreateWholeCandidateServiceImpl implements CreateWholeCandidateServ
             .map(education -> validate(new CreateEducationRequest(
                 candidateId, education.institution(), education.educationLevelId(), education.majorName(),
                 education.city(), education.country(), education.startDate(), education.endDate(),
-                education.isCurrent(), education.isHidden(), createdBy(education.createdBy(), creator)
+                education.isCurrent(), education.isHidden()
             )))
             .toList();
         List<CreateWorkExperienceRequest> workExperiences = request.workExperiences().stream()
@@ -80,8 +80,7 @@ public class CreateWholeCandidateServiceImpl implements CreateWholeCandidateServ
             .toList();
         List<CreateAchievementRequest> achievements = request.achievements().stream()
             .map(achievement -> validate(new CreateAchievementRequest(
-                candidateId, achievement.title(), achievement.achievementDate(), achievement.description(),
-                createdBy(achievement.createdBy(), creator)
+                candidateId, achievement.title(), achievement.achievementDate(), achievement.description()
             )))
             .toList();
         List<CreateReferenceRequest> references = request.references().stream()

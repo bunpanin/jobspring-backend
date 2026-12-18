@@ -22,9 +22,6 @@ public class EducationLevel {
     @Column(name = "name", length = 100, nullable = false)
     private String name;
 
-    @Column(name = "created_by", length = 100)
-    private String createdBy;
-
     @Column(name = "created_date", nullable = false, updatable = false)
     private LocalDate createdDate;
 

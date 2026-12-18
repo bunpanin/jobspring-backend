@@ -8,7 +8,6 @@ public record AchievementResponse(
     String title,
     LocalDate achievementDate,
     String description,
-    String createdBy,
     LocalDate createdDate
 ) {
 }

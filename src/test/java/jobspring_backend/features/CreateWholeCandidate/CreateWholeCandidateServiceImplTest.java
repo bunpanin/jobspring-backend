@@ -66,8 +66,7 @@ class CreateWholeCandidateServiceImplTest {
             .gender("male").contactNumber("012345678").dateOfBirth(LocalDate.of(2000, 1, 1))
             .jobTitle("Developer").jobLevel(JobLevel.builder().jobLevelId(3L).name("Senior Level").status(true).build())
             .industry("Information Technology").address("Existing address").city("Existing city").country("Cambodia")
-            .githubUsername("existing-github").linkedinUsername("existing-linkedin")
-            .portfolio("https://existing.example.com").description("Existing description").build();
+            .description("Existing description").build();
         when(repository.findByCandidateIdAndIsDeletedFalse(7L)).thenReturn(Optional.of(existing));
         CandidateService candidateService = new CandidateServiceImpl(repository, fixture.levels,
             fixture.educations, fixture.experiences, fixture.languages, fixture.achievements,
@@ -87,9 +86,6 @@ class CreateWholeCandidateServiceImplTest {
         assertEquals("Existing address", result.candidate().address());
         assertEquals("Existing city", result.candidate().city());
         assertEquals("Cambodia", result.candidate().country());
-        assertEquals("existing-github", existing.getGithubUsername());
-        assertEquals("existing-linkedin", existing.getLinkedinUsername());
-        assertEquals("https://existing.example.com", existing.getPortfolio());
         assertEquals(3L, existing.getJobLevel().getJobLevelId());
         assertEquals("male", result.candidate().gender());
         assertEquals("012345678", result.candidate().contactNumber());
@@ -173,8 +169,7 @@ class CreateWholeCandidateServiceImplTest {
         verify(fixture.educations).createMultiple(argThat(rows -> rows.size() == 1
             && rows.getFirst().candidateId().equals(7L)
             && rows.getFirst().institution().equals("University")
-            && rows.getFirst().educationLevelId().equals(2L)
-            && rows.getFirst().createdBy().equals("panin")));
+            && rows.getFirst().educationLevelId().equals(2L)));
         verify(fixture.experiences).createMultiple(argThat(rows -> rows.size() == 1
             && rows.getFirst().candidateId().equals(7L)
             && rows.getFirst().jobTitle().equals("Developer")
@@ -186,8 +181,7 @@ class CreateWholeCandidateServiceImplTest {
             && rows.getFirst().languageLevelId().equals(1L)));
         verify(fixture.achievements).createMultiple(argThat(rows -> rows.size() == 1
             && rows.getFirst().candidateId().equals(7L)
-            && rows.getFirst().title().equals("Certificate")
-            && rows.getFirst().createdBy().equals("panin")));
+            && rows.getFirst().title().equals("Certificate")));
         verify(fixture.references).createMultiple(argThat(rows -> rows.size() == 1
             && rows.getFirst().candidateId().equals(7L)
             && rows.getFirst().fullName().equals("Manager")
@@ -215,7 +209,7 @@ class CreateWholeCandidateServiceImplTest {
     void validatesExistingChildConstraintsAfterAssigningTheExistingCandidateId() {
         Fixture fixture = new Fixture();
         CreateEducationRequest invalid = new CreateEducationRequest(null, " ", 2L,
-            null, null, null, null, null, false, false, null);
+            null, null, null, null, null, false, false);
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
             () -> fixture.service.save(7L, fixture.request(List.of(invalid), null, null, null, null)));
@@ -409,11 +403,11 @@ class CreateWholeCandidateServiceImplTest {
             return new CreateWholeCandidateRequest(
                 "Information Technology", "Phnom Penh", "Phnom Penh", "Backend developer",
                 List.of(new CreateEducationRequest(999L, "University", 2L, "Computer Science", "Phnom Penh",
-                    "Cambodia", LocalDate.of(2020, 1, 1), LocalDate.of(2024, 1, 1), false, false, null)),
+                    "Cambodia", LocalDate.of(2020, 1, 1), LocalDate.of(2024, 1, 1), false, false)),
                 List.of(new CreateWorkExperienceRequest(null, "Developer", 3L, "Company", null, "Phnom Penh",
                     "Cambodia", null, LocalDate.of(2024, 1, 1), null, true, "Build APIs")),
                 List.of(new CreateCandidateLanguageRequest(null, "English", 1L)),
-                List.of(new CreateAchievementRequest(null, "Certificate", LocalDate.of(2025, 1, 1), "Passed", null)),
+                List.of(new CreateAchievementRequest(null, "Certificate", LocalDate.of(2025, 1, 1), "Passed")),
                 List.of(new CreateReferenceRequest(null, "Manager", "Lead", "Company", "012345678", null, null)),
                 List.of(new CreateSocialMediaRequest(999L, "GitHub", "https://github.com/panin-dev")));
         }

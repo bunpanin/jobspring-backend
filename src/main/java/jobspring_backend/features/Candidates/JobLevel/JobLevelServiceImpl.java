@@ -31,9 +31,8 @@ public class JobLevelServiceImpl implements JobLevelService {
         }
         JobLevel jobLevel = JobLevel.builder()
                 .name(name)
-                .createdBy(request.createdBy())
                 .createdDate(LocalDate.now())
-                .status(true)
+                .isDeleted(false)
                 .build();
         JobLevel saved = jobLevelRepository.save(jobLevel);
         return mapToResponse(saved);
@@ -42,7 +41,7 @@ public class JobLevelServiceImpl implements JobLevelService {
     @Override
     @Transactional(readOnly = true)
     public List<JobLevelResponse> getAll() {
-         return jobLevelRepository.findAllByStatusTrue()
+         return jobLevelRepository.findAllByIsDeletedFalse()
                 .stream()
                 .map(this::mapToResponse)
                 .toList();
@@ -72,10 +71,6 @@ public class JobLevelServiceImpl implements JobLevelService {
 
         jobLevel.setName(name);
 
-        if (request.status() != null) {
-            jobLevel.setStatus(request.status());
-        }
-
         JobLevel updated = jobLevelRepository.save(jobLevel);
         return mapToResponse(updated);
     }
@@ -84,7 +79,7 @@ public class JobLevelServiceImpl implements JobLevelService {
     @Transactional
     public void delete(Long id) {
         JobLevel jobLevel = findJobLevel(id);
-        jobLevel.setStatus(false);
+        jobLevel.setIsDeleted(true);
         jobLevelRepository.save(jobLevel);
     }
 
@@ -102,9 +97,8 @@ public class JobLevelServiceImpl implements JobLevelService {
         return new JobLevelResponse(
                 jobLevel.getJobLevelId(),
                 jobLevel.getName(),
-                jobLevel.getCreatedBy(),
                 jobLevel.getCreatedDate(),
-                jobLevel.getStatus()
+                jobLevel.getIsDeleted()
         );
     }
 }

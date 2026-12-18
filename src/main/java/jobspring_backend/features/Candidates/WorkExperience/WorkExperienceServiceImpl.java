@@ -186,10 +186,10 @@ public class WorkExperienceServiceImpl implements WorkExperienceService {
                 )
             );
 
-        if (!Boolean.TRUE.equals(jobLevel.getStatus())) {
+        if (Boolean.TRUE.equals(jobLevel.getIsDeleted())) {
             throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Job level is inactive"
+                    HttpStatus.BAD_REQUEST,
+                    "Job level is deleted"
             );
         }
 

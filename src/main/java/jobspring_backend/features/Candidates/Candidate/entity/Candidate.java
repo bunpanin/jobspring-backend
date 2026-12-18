@@ -54,15 +54,6 @@ public class Candidate {
     @Column(length = 50, nullable = true)
     private String country;
 
-    @Column(name = "github_username", length = 50, nullable = true)
-    private String githubUsername;
-
-    @Column(name = "linkedin_username", length = 50, nullable = true)
-    private String linkedinUsername;
-
-    @Column(length = 100, nullable = true)
-    private String portfolio;
-
     @Column(columnDefinition = "TEXT", nullable = true)
     private String description;
 

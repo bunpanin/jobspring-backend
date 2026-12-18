@@ -23,14 +23,11 @@ public class JobLevel {
     @Column(name = "name", length = 100, nullable = false)
     private String name;
 
-    @Column(name = "created_by", length = 100)
-    private String createdBy;
-
     @Column(name = "created_date")
     private LocalDate createdDate;
 
-    @Column(name = "status")
-    private Boolean status;
+    @Column(name = "is_deleted", nullable = false)
+    private Boolean isDeleted;
 
     @OneToMany(mappedBy = "jobLevel")
     private List<Candidate> candidates;

@@ -10,6 +10,7 @@ import jobspring_backend.features.Candidates.JobLevel.entity.JobLevel;
 import jobspring_backend.features.Candidates.Language.LanguageService;
 import jobspring_backend.features.Candidates.Reference.ReferenceService;
 import jobspring_backend.features.Candidates.Skill.SkillService;
+import jobspring_backend.features.Candidates.SocialMedia.SocialMediaService;
 import jobspring_backend.features.Candidates.WorkExperience.WorkExperienceService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -32,6 +33,7 @@ public class CandidateServiceImpl implements CandidateService {
     private final AchievementService achievementService;
     private final ReferenceService referenceService;
     private final SkillService skillService;
+    private final SocialMediaService socialMediaService;
 
     @Override
     @Transactional
@@ -57,9 +59,6 @@ public class CandidateServiceImpl implements CandidateService {
                 .address(request.address())
                 .city(request.city())
                 .country(request.country())
-                .githubUsername(request.githubUsername())
-                .linkedinUsername(request.linkedinUsername())
-                .portfolio(request.portfolio())
                 .description(request.description())
                 .build();
 
@@ -139,18 +138,6 @@ public class CandidateServiceImpl implements CandidateService {
             candidate.setCountry(request.country());
         }
 
-        if (request.githubUsername() != null) {
-            candidate.setGithubUsername(request.githubUsername());
-        }
-
-        if (request.linkedinUsername() != null) {
-            candidate.setLinkedinUsername(request.linkedinUsername());
-        }
-
-        if (request.portfolio() != null) {
-            candidate.setPortfolio(request.portfolio());
-        }
-
         if (request.description() != null) {
             candidate.setDescription(request.description());
         }
@@ -187,10 +174,10 @@ public class CandidateServiceImpl implements CandidateService {
                                 "Job level not found with ID: " + id
                         ));
 
-        if (!Boolean.TRUE.equals(jobLevel.getStatus())) {
+        if (Boolean.TRUE.equals(jobLevel.getIsDeleted())) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Job level is inactive"
+                    "Job level is deleted"
             );
         }
 
@@ -222,7 +209,8 @@ public class CandidateServiceImpl implements CandidateService {
                 includeDetails ? languageService.getByCandidateId(candidate.getCandidateId()) : null,
                 includeDetails ? achievementService.getByCandidateId(candidate.getCandidateId()) : null,
                 includeDetails ? referenceService.getByCandidateId(candidate.getCandidateId()) : null,
-                includeDetails ? skillService.getByCandidateId(candidate.getCandidateId()) : null
+                includeDetails ? skillService.getByCandidateId(candidate.getCandidateId()) : null,
+                includeDetails ? socialMediaService.getByCandidateId(candidate.getCandidateId()) : null
         );
     }
 }

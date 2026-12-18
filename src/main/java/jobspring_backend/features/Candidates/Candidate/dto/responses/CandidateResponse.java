@@ -6,6 +6,8 @@ import jobspring_backend.features.Candidates.Education.dto.responses.EducationRe
 import jobspring_backend.features.Candidates.Language.dto.responses.CandidateLanguageResponse;
 import jobspring_backend.features.Candidates.Reference.dto.responses.ReferenceResponse;
 import jobspring_backend.features.Candidates.Skill.dto.responses.SkillResponse;
+import jobspring_backend.features.Candidates.SocialMedia.dto.responses.SocialMediaResponse;
+import jobspring_backend.features.Candidates.SocialMedia.entity.SocialMedia;
 import jobspring_backend.features.Candidates.WorkExperience.dto.responses.WorkExperienceResponse;
 
 import java.time.LocalDate;
@@ -30,7 +32,8 @@ public record CandidateResponse(
         @JsonInclude(JsonInclude.Include.NON_NULL) List<CandidateLanguageResponse> languages,
         @JsonInclude(JsonInclude.Include.NON_NULL) List<AchievementResponse> achievements,
         @JsonInclude(JsonInclude.Include.NON_NULL) List<ReferenceResponse> references,
-        @JsonInclude(JsonInclude.Include.NON_NULL) List<SkillResponse> skills
+        @JsonInclude(JsonInclude.Include.NON_NULL) List<SkillResponse> skills,
+        @JsonInclude(JsonInclude.Include.NON_NULL) List<SocialMediaResponse> socialMedias
 
 ) {
 }

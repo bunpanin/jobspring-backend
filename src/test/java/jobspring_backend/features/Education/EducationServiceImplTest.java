@@ -9,7 +9,6 @@ import jobspring_backend.features.Candidates.Major.MajorRepository;
 import jobspring_backend.features.Candidates.Education.dto.requests.CreateEducationRequest;
 import jobspring_backend.features.Candidates.Education.dto.requests.UpdateEducationRequest;
 import jobspring_backend.features.Candidates.Education.dto.responses.EducationResponse;
-import jobspring_backend.features.Candidates.Major.dto.responses.MajorResponse;
 import jobspring_backend.features.Candidates.Education.entity.Education;
 import jobspring_backend.features.Candidates.EducationLevel.entity.EducationLevel;
 import jobspring_backend.features.Candidates.Major.entity.Major;
@@ -57,8 +56,7 @@ class EducationServiceImplTest {
             LocalDate.of(2022, 1, 1),
             LocalDate.of(2026, 1, 1),
             false,
-            true,
-            "candidate-7"
+            true
         ));
 
         assertEquals(41L, result.educationId());
@@ -70,12 +68,12 @@ class EducationServiceImplTest {
         assertEquals("Computer Science", result.majorName());
         assertEquals("Phnom Penh", result.city());
         assertEquals("Cambodia", result.country());
-        assertTrue(result.isHidden());
     }
 
     @Test
     void createCreatesANewReusableMajorWhenItDoesNotExist() {
         Fixture fixture = new Fixture();
+        fixture.candidate.setUserId("major-owner");
         fixture.stubActiveCandidate();
         fixture.stubLevel(3L, fixture.bachelor);
         when(fixture.majorRepository.findByNameIgnoreCaseAndIsDeletedFalse("Data Science"))
@@ -83,6 +81,7 @@ class EducationServiceImplTest {
         when(fixture.majorRepository.save(any(Major.class)))
             .thenAnswer(invocation -> {
                 Major major = invocation.getArgument(0);
+                assertEquals("7", major.getCreatedBy());
                 major.setMajorId(12L);
                 return major;
             });
@@ -118,8 +117,7 @@ class EducationServiceImplTest {
             LocalDate.of(2018, 1, 1),
             LocalDate.of(2021, 1, 1),
             false,
-            false,
-            "candidate-7"
+            false
         ));
 
         assertNull(result.majorId());
@@ -179,7 +177,7 @@ class EducationServiceImplTest {
             ResponseStatusException.class,
             () -> fixture.service.create(new CreateEducationRequest(
                 99L, "RUPP", 3L, null,
-                null, null, null, null, false, false, "candidate-99"
+                null, null, null, null, false, false
             ))
         );
 
@@ -198,7 +196,7 @@ class EducationServiceImplTest {
             ResponseStatusException.class,
             () -> fixture.service.create(new CreateEducationRequest(
                 7L, "RUPP", 99L, null,
-                null, null, null, null, false, false, "candidate-7"
+                null, null, null, null, false, false
             ))
         );
 
@@ -222,7 +220,7 @@ class EducationServiceImplTest {
             new CreateEducationRequest(
                 7L, "Hun Sen High School", 1L, null,
                 "Phnom Penh", "Cambodia", LocalDate.of(2018, 1, 1),
-                LocalDate.of(2021, 1, 1), false, false, "candidate-7"
+                LocalDate.of(2021, 1, 1), false, false
             )
         ));
 
@@ -275,7 +273,7 @@ class EducationServiceImplTest {
     }
 
     @Test
-    void updateCanReassignMajorAndMarkEducationAsCurrentAndVisible() {
+    void updateCanReassignMajorAndMarkEducationAsCurrent() {
         Fixture fixture = new Fixture();
         Education education = fixture.education();
         Major dataScience = fixture.major(12L, "Data Science");
@@ -305,7 +303,6 @@ class EducationServiceImplTest {
         assertEquals("Data Science", result.majorName());
         assertTrue(result.isCurrent());
         assertNull(result.endDate());
-        assertFalse(result.isHidden());
     }
 
     @Test
@@ -356,19 +353,26 @@ class EducationServiceImplTest {
     }
 
     @Test
-    void getMajorsReturnsActiveMajorsAlphabetically() {
+    void updateCreatesANewMajorUsingTheCandidatesId() {
         Fixture fixture = new Fixture();
-        when(fixture.majorRepository.findAllByIsDeletedFalseOrderByNameAsc())
-            .thenReturn(List.of(
-                fixture.computerScience,
-                fixture.major(12L, "Data Science")
-            ));
+        fixture.candidate.setUserId("major-owner");
+        Education education = fixture.education();
+        when(fixture.educationRepository.findByEducationIdAndIsDeletedFalse(41L))
+            .thenReturn(Optional.of(education));
+        when(fixture.majorRepository.save(any(Major.class))).thenAnswer(invocation -> {
+            Major major = invocation.getArgument(0);
+            assertEquals("7", major.getCreatedBy());
+            major.setMajorId(12L);
+            return major;
+        });
 
-        List<MajorResponse> result = fixture.service.getMajors();
+        EducationResponse result = fixture.service.update(41L, new UpdateEducationRequest(
+            null, null, " Data Science ", null, null, null, null, null, null
+        ));
 
-        assertEquals(2, result.size());
-        assertEquals("Computer Science", result.get(0).name());
-        assertEquals("Data Science", result.get(1).name());
+        assertEquals("Data Science", result.majorName());
+        assertEquals(12L, result.majorId());
+        assertEquals("Royal University of Phnom Penh", result.institution());
     }
 
     private static class Fixture {
@@ -382,7 +386,7 @@ class EducationServiceImplTest {
             majorRepository,
             educationLevelRepository
         );
-        private final Candidate candidate = Candidate.builder().candidateId(7L).build();
+        private final Candidate candidate = Candidate.builder().candidateId(7L).userId("candidate-7").build();
         private final Major computerScience = major(11L, "Computer Science");
         private final EducationLevel highSchool = level(1L, "High School");
         private final EducationLevel bachelor = level(3L, "Bachelor");
@@ -414,8 +418,7 @@ class EducationServiceImplTest {
                 startDate,
                 endDate,
                 isCurrent,
-                false,
-                "candidate-7"
+                false
             );
         }
 
@@ -431,8 +434,6 @@ class EducationServiceImplTest {
                 .startDate(LocalDate.of(2022, 1, 1))
                 .endDate(LocalDate.of(2026, 1, 1))
                 .isCurrent(false)
-                .isHidden(true)
-                .createdBy("candidate-7")
                 .createdDate(LocalDate.of(2026, 9, 19))
                 .isDeleted(false)
                 .build();

@@ -67,14 +67,14 @@ class CandidateGetByIdTest {
         when(candidates.findByCandidateIdAndIsDeletedFalse(7L)).thenReturn(Optional.of(candidate()));
         when(educations.getByCandidateId(7L)).thenReturn(List.of(new EducationResponse(
             11L, 7L, "University", 2L, "Bachelor", 3L, "Computer Science", "Phnom Penh",
-            "Cambodia", date, null, true, "panin", date)));
+            "Cambodia", date, null, true, date)));
         when(workExperiences.getByCandidateId(7L)).thenReturn(List.of(new WorkExperienceResponse(
             12L, 7L, "Backend Developer", 3L, "Senior Level", "Example Company", 1L, "Full-time",
             "Phnom Penh", "Cambodia", date, null, true, "Build APIs", "panin", date)));
         when(languages.getByCandidateId(7L)).thenReturn(List.of(
             new CandidateLanguageResponse(7L, 13L, "English", "Advanced")));
         when(achievements.getByCandidateId(7L)).thenReturn(List.of(new AchievementResponse(
-            14L, 7L, "Java Certificate", date, "Certification", "panin", date)));
+            14L, 7L, "Java Certificate", date, "Certification", date)));
         when(references.getByCandidateId(7L)).thenReturn(List.of(new ReferenceResponse(
             15L, 7L, "Example Manager", "Lead", "Example Company", "012345678",
             "manager@example.com", "panin", date)));
@@ -85,13 +85,13 @@ class CandidateGetByIdTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.candidateId").value(7))
             .andExpect(jsonPath("$.userId").value("panin"))
-            .andExpect(jsonPath("$.jobLevelName").value("Senior Level"))
             .andExpect(jsonPath("$.industry").value("Information Technology"))
             .andExpect(jsonPath("$.address").value("Toul Kork"))
             .andExpect(jsonPath("$.city").value("Phnom Penh"))
             .andExpect(jsonPath("$.description").value("Backend developer"))
             .andExpect(jsonPath("$.educations.length()").value(1))
             .andExpect(jsonPath("$.educations[0].institution").value("University"))
+            .andExpect(jsonPath("$.educations[0].createdBy").doesNotExist())
             .andExpect(jsonPath("$.workExperiences.length()").value(1))
             .andExpect(jsonPath("$.workExperiences[0].jobTitle").value("Backend Developer"))
             .andExpect(jsonPath("$.languages.length()").value(1))

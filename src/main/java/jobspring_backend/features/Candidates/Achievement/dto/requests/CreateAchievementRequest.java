@@ -17,7 +17,6 @@ public record CreateAchievementRequest(
     @NotNull(message = "Achievement date is required")
     LocalDate achievementDate,
 
-    String description,
-    String createdBy
+    String description
 ) {
 }

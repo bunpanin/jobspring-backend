@@ -52,9 +52,6 @@ public class Education {
     @Column(name = "is_current", nullable = false)
     private Boolean isCurrent;
 
-    @Column(name = "created_by", length = 100)
-    private String createdBy;
-
     @Column(name = "created_date", nullable = false, updatable = false)
     private LocalDate createdDate;
 
