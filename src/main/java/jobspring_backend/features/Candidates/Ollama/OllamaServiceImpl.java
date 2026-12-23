@@ -1,5 +1,6 @@
 package jobspring_backend.features.Candidates.Ollama;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -8,6 +9,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Map;
+import java.util.HashMap;
 
 @Service
 @Slf4j
@@ -17,22 +19,51 @@ public class OllamaServiceImpl implements OllamaService{
     private final ObjectMapper objectMapper;
     private final String model;
 
+    @Autowired
     public OllamaServiceImpl(
             @Value("${ollama.base-url}") String baseUrl,
             @Value("${ollama.model}") String model,
             ObjectMapper objectMapper
     ) {
-        this.restClient = RestClient.create(baseUrl);
+        this(RestClient.builder(), baseUrl, model, objectMapper);
+    }
+
+    OllamaServiceImpl(
+            RestClient.Builder restClientBuilder,
+            String baseUrl,
+            String model,
+            ObjectMapper objectMapper
+    ) {
+        this.restClient = restClientBuilder.baseUrl(baseUrl).build();
         this.model = model;
         this.objectMapper = objectMapper;
     }
 
 
     @Override
+    public JsonNode extractDataFromImages(List<String> pageImages) {
+        if (pageImages == null || pageImages.isEmpty()
+                || pageImages.stream().anyMatch(image -> image == null || image.isBlank())) {
+            throw new IllegalArgumentException("PDF has no page images");
+        }
+        return extractCv(
+            "Read all supplied CV page images in page order. Extract the visible CV information "
+                + "directly from the images, including scanned pages. Return JSON matching the supplied schema.",
+            List.copyOf(pageImages),
+            8192
+        );
+    }
+
+    @Override
     public JsonNode extractData(String extractedText) {
         if (extractedText == null || extractedText.isBlank()) {
             throw new IllegalArgumentException("PDF has no extractable text.");
         }
+
+        return extractCv("CV TEXT:\n" + extractedText, null, 2048);
+    }
+
+    private JsonNode extractCv(String userContent, List<String> pageImages, int outputTokens) {
 
         String systemPrompt = """
             You are a CV data extraction system.
@@ -246,6 +277,13 @@ public class OllamaServiceImpl implements OllamaService{
                 "required", List.of("workExperiences", "educations", "skills", "references","personalInformation","languages")
         );
 
+        Map<String, Object> userMessage = new HashMap<>();
+        userMessage.put("role", "user");
+        userMessage.put("content", userContent);
+        if (pageImages != null) {
+            userMessage.put("images", pageImages);
+        }
+
         Map<String, Object> request = Map.of(
                 "model", model,
                 "stream", false,
@@ -253,11 +291,11 @@ public class OllamaServiceImpl implements OllamaService{
                 "format", jsonSchema, // Pass schema directly to enforce structure
                 "messages", List.of(
                         Map.of("role", "system", "content", systemPrompt),
-                        Map.of("role", "user", "content", "CV TEXT:\n" + extractedText)
+                        userMessage
                 ),
                 "options", Map.of(
                         "temperature", 0.0,
-                        "num_predict", 2048 // Increased token limit to avoid truncated JSON
+                        "num_predict", outputTokens
                 )
         );
 
@@ -268,12 +306,15 @@ public class OllamaServiceImpl implements OllamaService{
                 .retrieve()
                 .body(JsonNode.class);
 
-        log.info("Response from Ollama: {}", response);
+        log.info("Received Ollama CV extraction response using model {}", model);
 
 
 
         if (response == null) {
             throw new IllegalStateException("Ollama returned an empty response");
+        }
+        if ("length".equals(response.path("done_reason").asText())) {
+            throw new IllegalStateException("Ollama output was truncated; upload a shorter CV");
         }
 
         // Ollama wraps chat outputs in response.path("message").path("content")

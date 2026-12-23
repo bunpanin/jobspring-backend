@@ -1,92 +1,178 @@
 package jobspring_backend.features.Candidates.Ollama;
 
-import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.core.env.MapPropertySource;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.mock.http.client.MockClientHttpRequest;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
 
 class OllamaServiceImplTest {
+    private static final String CV = """
+        {"personalInformation":{"full_name":"Panin","phone_number":"012345678",
+         "email":"panin@example.com","location":"Phnom Penh","dob":"","gender":""},
+         "workExperiences":[],"educations":[],"skills":["Java"],"languages":[],"references":[]}
+        """;
 
     @Test
-    void extractDataSendsTheJsonSchemaAsTheResponseFormat() throws IOException {
-        ObjectMapper objectMapper = new ObjectMapper();
-        AtomicReference<String> requestBody = new AtomicReference<>();
-        HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
+    void textExtractionRetainsTheExistingSchemaAndTextPayload() {
+        Fixture fixture = new Fixture();
+        fixture.server.expect(requestTo("http://ollama.test/api/chat"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(request -> {
+                JsonNode body = fixture.mapper.readTree(((MockClientHttpRequest) request).getBodyAsString());
+                assertEquals("qwen3.5:4b", body.path("model").asText());
+                assertEquals("object", body.path("format").path("type").asText());
+                assertFalse(body.path("think").asBoolean(true));
+                assertFalse(body.path("stream").asBoolean(true));
+                assertEquals(2048, body.path("options").path("num_predict").asInt());
+                assertEquals("CV TEXT:\nJane Doe", body.path("messages").get(1).path("content").asText());
+                assertTrue(body.path("messages").get(1).path("images").isMissingNode());
+            })
+            .andRespond(withSuccess(fixture.response(CV), MediaType.APPLICATION_JSON));
+        JsonNode result = fixture.service.extractData("Jane Doe");
+        assertEquals("Panin", result.path("personalInformation").path("full_name").asText());
+        assertEquals("Java", result.path("skills").get(0).asText());
+        fixture.server.verify();
+    }
 
-        server.createContext("/api/chat", exchange -> {
-            requestBody.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-            byte[] response = """
-                {"message":{"content":"{\\"workExperiences\\":[]}"}}
-                """.getBytes(StandardCharsets.UTF_8);
+    @Test
+    void visionExtractionSendsOrderedImagesAndTheSameSixSectionSchema() {
+        Fixture fixture = new Fixture();
+        fixture.server.expect(requestTo("http://ollama.test/api/chat"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(request -> {
+                JsonNode body = fixture.mapper.readTree(((MockClientHttpRequest) request).getBodyAsString());
+                JsonNode user = body.path("messages").get(1);
+                assertEquals("qwen3.5:4b", body.path("model").asText());
+                assertEquals(2, user.path("images").size());
+                assertEquals("cGFnZS0x", user.path("images").get(0).asText());
+                assertEquals("cGFnZS0y", user.path("images").get(1).asText());
+                assertTrue(user.path("content").asText().contains("page images"));
+                for (String section : List.of("personalInformation", "workExperiences", "educations", "skills", "languages", "references")) {
+                    assertTrue(body.path("format").path("properties").has(section));
+                }
+                assertEquals(8192, body.path("options").path("num_predict").asInt());
+                assertFalse(body.path("stream").asBoolean(true));
+                assertFalse(body.path("think").asBoolean(true));
+            })
+            .andRespond(withSuccess(fixture.response(CV), MediaType.APPLICATION_JSON));
+        JsonNode result = fixture.service.extractDataFromImages(List.of("cGFnZS0x", "cGFnZS0y"));
+        assertEquals("Panin", result.path("personalInformation").path("full_name").asText());
+        fixture.server.verify();
+    }
 
-            exchange.getResponseHeaders().set("Content-Type", "application/json");
-            exchange.sendResponseHeaders(200, response.length);
-            exchange.getResponseBody().write(response);
-            exchange.close();
-        });
-        server.start();
+    @Test
+    void textExtractionRejectsBlankInputBeforeMakingARequest() {
+        Fixture fixture = new Fixture();
+        for (String text : Arrays.asList(null, "", "   ")) {
+            assertThrows(IllegalArgumentException.class, () -> fixture.service.extractData(text));
+        }
+        fixture.server.verify();
+    }
 
-        try {
-            OllamaServiceImpl service = new OllamaServiceImpl(
-                "http://localhost:" + server.getAddress().getPort(),
-                "qwen3.5:2b",
-                objectMapper
-            );
+    @Test
+    void visionExtractionRejectsMissingImagesBeforeMakingARequest() {
+        Fixture fixture = new Fixture();
+        assertThrows(IllegalArgumentException.class, () -> fixture.service.extractDataFromImages(null));
+        assertThrows(IllegalArgumentException.class, () -> fixture.service.extractDataFromImages(List.of()));
+        assertThrows(IllegalArgumentException.class, () -> fixture.service.extractDataFromImages(List.of("   ")));
+        assertThrows(IllegalArgumentException.class, () -> fixture.service.extractDataFromImages(Arrays.asList((String) null)));
+        fixture.server.verify();
+    }
 
-            service.extractData("Jane Doe");
+    @Test
+    void textExtractionStillRejectsEmptyOllamaContent() {
+        Fixture fixture = new Fixture();
+        fixture.server.expect(requestTo("http://ollama.test/api/chat"))
+            .andRespond(withSuccess(fixture.response(""), MediaType.APPLICATION_JSON));
+        assertThrows(IllegalStateException.class, () -> fixture.service.extractData("Jane Doe"));
+        fixture.server.verify();
+    }
 
-            JsonNode request = objectMapper.readTree(requestBody.get());
-            assertTrue(request.path("format").isObject());
-            assertEquals("object", request.path("format").path("type").asText());
-            assertTrue(request.path("think").isBoolean());
-            assertFalse(request.path("think").asBoolean());
-        } finally {
-            server.stop(0);
+    @Test
+    void visionExtractionRejectsEmptyMalformedOrIncompleteModelOutput() {
+        for (String content : List.of("", "not json", "[]", "{\"workExperiences\":[]}")) {
+            Fixture fixture = new Fixture();
+            fixture.server.expect(requestTo("http://ollama.test/api/chat"))
+                .andRespond(withSuccess(fixture.response(content), MediaType.APPLICATION_JSON));
+            assertThrows(IllegalStateException.class,
+                () -> fixture.service.extractDataFromImages(List.of("cGFnZS0x")));
+            fixture.server.verify();
         }
     }
 
     @Test
-    void extractDataRejectsEmptyOllamaContent() throws IOException {
-        ObjectMapper objectMapper = new ObjectMapper();
-        HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
+    void visionExtractionRejectsAnEmptyHttpResponse() {
+        Fixture fixture = new Fixture();
+        fixture.server.expect(requestTo("http://ollama.test/api/chat"))
+            .andRespond(withSuccess("", MediaType.APPLICATION_JSON));
+        assertThrows(IllegalStateException.class,
+            () -> fixture.service.extractDataFromImages(List.of("cGFnZS0x")));
+        fixture.server.verify();
+    }
 
-        server.createContext("/api/chat", exchange -> {
-            exchange.getRequestBody().readAllBytes();
-            byte[] response = """
-                {"message":{"content":""}}
-                """.getBytes(StandardCharsets.UTF_8);
+    @Test
+    void visionExtractionPropagatesUpstreamFailures() {
+        Fixture fixture = new Fixture();
+        fixture.server.expect(requestTo("http://ollama.test/api/chat"))
+            .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+        assertThrows(RestClientException.class,
+            () -> fixture.service.extractDataFromImages(List.of("cGFnZS0x")));
+        fixture.server.verify();
+    }
 
-            exchange.getResponseHeaders().set("Content-Type", "application/json");
-            exchange.sendResponseHeaders(200, response.length);
-            exchange.getResponseBody().write(response);
-            exchange.close();
-        });
-        server.start();
+    @Test
+    void rejectsTruncatedModelOutputEvenIfItContainsValidJson() {
+        Fixture fixture = new Fixture();
+        String response = fixture.mapper.writeValueAsString(Map.of(
+            "message", Map.of("content", CV), "done_reason", "length"
+        ));
+        fixture.server.expect(requestTo("http://ollama.test/api/chat"))
+            .andRespond(withSuccess(response, MediaType.APPLICATION_JSON));
 
-        try {
-            OllamaServiceImpl service = new OllamaServiceImpl(
-                "http://localhost:" + server.getAddress().getPort(),
-                "qwen3.5:4b",
-                objectMapper
-            );
+        assertThrows(IllegalStateException.class,
+            () -> fixture.service.extractDataFromImages(List.of("cGFnZS0x")));
+        fixture.server.verify();
+    }
 
-            IllegalStateException error = assertThrows(
-                IllegalStateException.class,
-                () -> service.extractData("Jane Doe")
-            );
-            assertEquals("Ollama returned no extracted data", error.getMessage());
-        } finally {
-            server.stop(0);
+    @Test
+    void createsTheOllamaBeanWithoutRequiringABuilderBean() {
+        try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
+            context.getEnvironment().getPropertySources().addFirst(new MapPropertySource("ollama", Map.of(
+                "ollama.base-url", "http://ollama.test",
+                "ollama.model", "qwen3.5:4b"
+            )));
+            context.registerBean(ObjectMapper.class, () -> new ObjectMapper());
+            context.register(OllamaServiceImpl.class);
+
+            context.refresh();
+
+            assertNotNull(context.getBean(OllamaService.class));
+        }
+    }
+
+    private static class Fixture {
+        final ObjectMapper mapper = new ObjectMapper();
+        final RestClient.Builder builder = RestClient.builder();
+        final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        final OllamaServiceImpl service = new OllamaServiceImpl(builder, "http://ollama.test", "qwen3.5:4b", mapper);
+        String response(String content) {
+            return mapper.writeValueAsString(Map.of("message", Map.of("content", content)));
         }
     }
 }
