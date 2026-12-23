@@ -1,0 +1,12 @@
+// Optional focused checks: ./gradlew --no-daemon -I gradle/minio-storage-tests.gradle test
+// Select sources too, because the existing full suite contains stale tests that do not compile.
+allprojects {
+    plugins.withId('java') {
+        sourceSets.test.java.setIncludes([
+            'jobspring_backend/features/Cv/MinioCvFileStorageTest.java',
+            'jobspring_backend/features/Cv/MinioCvFlowTest.java',
+            'jobspring_backend/features/Cv/LocalCvFileStorageTest.java',
+            'jobspring_backend/features/Cv/CvControllerTest.java'
+        ])
+    }
+}
