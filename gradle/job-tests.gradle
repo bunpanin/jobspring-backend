@@ -1,0 +1,8 @@
+// Optional Job checks: ./gradlew --no-daemon -I gradle/job-tests.gradle test
+allprojects {
+    plugins.withId('java') {
+        sourceSets.test.java.setIncludes([
+            'jobspring_backend/features/Company/Job/**/*.java'
+        ])
+    }
+}
