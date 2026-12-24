@@ -1,4 +1,4 @@
-package jobspring_backend.features.Company.Job.dto.requests;
+package jobspring_backend.features.Companys.Job.dto.requests;
 
 import jakarta.validation.constraints.*;
 
@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-public record UpdateJobRequest(
+public record CreateJobRequest(
     @NotBlank(message = "Job title is required")
     @Size(max = 200)
     String jobTitle,
@@ -76,6 +76,8 @@ public record UpdateJobRequest(
     String description,
 
     @NotBlank(message = "Requirements are required")
-    String requirements
+    String requirements,
+
+    Long createdBy
 ) {
 }

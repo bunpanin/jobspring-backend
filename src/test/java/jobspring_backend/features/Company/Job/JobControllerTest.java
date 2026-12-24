@@ -2,7 +2,10 @@ package jobspring_backend.features.Company.Job;
 
 import jakarta.validation.Validation;
 import jakarta.validation.ValidatorFactory;
-import jobspring_backend.features.Company.Job.entity.Job;
+import jobspring_backend.features.Companys.Job.JobController;
+import jobspring_backend.features.Companys.Job.JobRepository;
+import jobspring_backend.features.Companys.Job.JobServiceImpl;
+import jobspring_backend.features.Companys.Job.entity.Job;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;

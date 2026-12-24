@@ -3,6 +3,7 @@ package jobspring_backend.features.Company.Job.entity;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
+import jobspring_backend.features.Companys.Job.entity.Job;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 

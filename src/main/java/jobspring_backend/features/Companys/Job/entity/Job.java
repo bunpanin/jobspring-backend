@@ -1,4 +1,4 @@
-package jobspring_backend.features.Company.Job.entity;
+package jobspring_backend.features.Companys.Job.entity;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;

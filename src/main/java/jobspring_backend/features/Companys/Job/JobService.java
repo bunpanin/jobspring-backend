@@ -1,8 +1,8 @@
-package jobspring_backend.features.Company.Job;
+package jobspring_backend.features.Companys.Job;
 
-import jobspring_backend.features.Company.Job.dto.requests.CreateJobRequest;
-import jobspring_backend.features.Company.Job.dto.requests.UpdateJobRequest;
-import jobspring_backend.features.Company.Job.dto.responses.JobResponse;
+import jobspring_backend.features.Companys.Job.dto.requests.CreateJobRequest;
+import jobspring_backend.features.Companys.Job.dto.requests.UpdateJobRequest;
+import jobspring_backend.features.Companys.Job.dto.responses.JobResponse;
 
 import java.util.List;
 

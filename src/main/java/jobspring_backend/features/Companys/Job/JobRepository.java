@@ -1,6 +1,6 @@
-package jobspring_backend.features.Company.Job;
+package jobspring_backend.features.Companys.Job;
 
-import jobspring_backend.features.Company.Job.entity.Job;
+import jobspring_backend.features.Companys.Job.entity.Job;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;

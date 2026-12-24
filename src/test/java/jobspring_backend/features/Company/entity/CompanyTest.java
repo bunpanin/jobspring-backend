@@ -1,5 +1,6 @@
 package jobspring_backend.features.Company.entity;
 
+import jobspring_backend.features.Companys.Company.entity.Company;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
@@ -12,7 +13,7 @@ class CompanyTest {
     void newCompanyGetsCreationTimestampAndStartsUndeleted() {
         Company company = Company.builder()
             .companyName("JobSpring Technology")
-            .ownerUserId("employer-7")
+            .userId("employer-7")
             .build();
         LocalDateTime before = LocalDateTime.now();
 
@@ -30,7 +31,7 @@ class CompanyTest {
         LocalDateTime createdAt = LocalDateTime.of(2026, 1, 1, 9, 0);
         Company company = Company.builder()
             .companyName("JobSpring Technology")
-            .ownerUserId("employer-7")
+            .userId("employer-7")
             .createdAt(createdAt)
             .updatedAt(createdAt)
             .isDeleted(true)

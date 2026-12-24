@@ -1,4 +1,4 @@
-package jobspring_backend.features.Company.entity;
+package jobspring_backend.features.Companys.Company.entity;
 
 import jakarta.persistence.*;
 import lombok.*;

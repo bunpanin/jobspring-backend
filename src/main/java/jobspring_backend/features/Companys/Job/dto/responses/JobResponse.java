@@ -1,4 +1,4 @@
-package jobspring_backend.features.Company.Job.dto.responses;
+package jobspring_backend.features.Companys.Job.dto.responses;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

@@ -1,0 +1,9 @@
+// Optional Company checks: ./gradlew --no-daemon -I gradle/company-tests.gradle test
+allprojects {
+    plugins.withId('java') {
+        sourceSets.test.java.setIncludes([
+            'jobspring_backend/features/Companys/Company/**/*.java',
+            'jobspring_backend/features/Company/entity/CompanyTest.java'
+        ])
+    }
+}
