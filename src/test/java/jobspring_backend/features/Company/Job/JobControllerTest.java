@@ -102,6 +102,32 @@ class JobControllerTest {
         }
     }
 
+    @Test
+    void createdByIsSavedReturnedAndPreservedDuringUpdate() throws Exception {
+        MockMvc mvc = mvc();
+        String withCreator = BODY.replace("\"jobTitle\":", "\"createdBy\":7,\"jobTitle\":");
+
+        mvc.perform(post("/api/v1/Job").contentType(MediaType.APPLICATION_JSON).content(withCreator))
+            .andExpect(status().isCreated()).andExpect(jsonPath("createdBy").value(7));
+        mvc.perform(get("/api/v1/Job/1"))
+            .andExpect(status().isOk()).andExpect(jsonPath("createdBy").value(7));
+        mvc.perform(put("/api/v1/Job/1").contentType(MediaType.APPLICATION_JSON).content(BODY))
+            .andExpect(status().isOk()).andExpect(jsonPath("createdBy").value(7));
+    }
+
+    @Test
+    void bulkCreationKeepsEachJobsCreator() throws Exception {
+        MockMvc mvc = mvc();
+        String first = BODY.replace("\"jobTitle\":", "\"createdBy\":7,\"jobTitle\":");
+        String second = BODY.replace("\"jobTitle\":", "\"createdBy\":8,\"jobTitle\":");
+
+        mvc.perform(post("/api/v1/Job/multiple").contentType(MediaType.APPLICATION_JSON)
+                .content("[" + first + "," + second + "]"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$[0].createdBy").value(7))
+            .andExpect(jsonPath("$[1].createdBy").value(8));
+    }
+
     private MockMvc mvc() {
         JobRepository repository = mock(JobRepository.class);
         Map<Long, Job> rows = new HashMap<>();

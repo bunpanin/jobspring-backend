@@ -24,6 +24,9 @@ public class Job {
     @Column(name = "job_id")
     private Long jobId;
 
+    @Column(name = "created_by", length = 100)
+    private Long createdBy;
+
     @NotBlank(message = "Job title is required")
     @Size(max = 200)
     @Column(name = "job_title", nullable = false, length = 200)

@@ -76,6 +76,8 @@ public record CreateJobRequest(
     String description,
 
     @NotBlank(message = "Requirements are required")
-    String requirements
+    String requirements,
+
+    Long createdBy
 ) {
 }

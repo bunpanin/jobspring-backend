@@ -16,6 +16,19 @@ For **POST** and **PUT** requests:
 
 For **GET** and **DELETE**, select **Body > none**.
 
+## Creator field (`createdBy`)
+
+`createdBy` is a numeric `Long`, for example `7`. Replace the sample number with the creator identifier you want to record.
+
+| Request | How to use `createdBy` |
+| --- | --- |
+| POST `/api/v1/Job` | Include `"createdBy": 7` in the create body |
+| POST `/api/v1/Job/multiple` | Include a creator value in each job object |
+| GET list or get by ID | The response includes the saved creator value |
+| PUT `/api/v1/Job/{id}` | Leave `createdBy` out; the original value is preserved |
+
+The field is optional. Omitting it on creation stores `null`. It is currently request-provided metadata; it is not derived from a logged-in user.
+
 ## 1. Create one job
 
 ```text
@@ -27,6 +40,7 @@ Body:
 ```json
 {
   "jobTitle": "Backend Developer",
+  "createdBy": 7,
   "industry": "Information Technology",
   "employmentType": "FULL_TIME",
   "workMode": "ONSITE",
@@ -49,7 +63,7 @@ Body:
 }
 ```
 
-Expected: **201 Created**. The response includes the generated `jobId`, job details, `createdAt`, and `updatedAt`.
+Expected: **201 Created**. The response includes the generated `jobId`, the saved `createdBy`, job details, `createdAt`, and `updatedAt`.
 
 ## 2. Get all jobs
 
@@ -106,7 +120,7 @@ Body:
 
 Expected: **200 OK**, with updated job details.
 
-`PUT` replaces the full form. Include every required field. Omitted optional fields are cleared; omitted or null benefits become `[]`. The job ID and creation timestamp are retained.
+`PUT` replaces the full form. Include every required field. Omitted optional fields are cleared; omitted or null benefits become `[]`. The job ID, original `createdBy`, and creation timestamp are retained. `UpdateJobRequest` does not contain a `createdBy` field.
 
 ## 5. Create multiple jobs
 
@@ -120,6 +134,7 @@ Body: a JSON **array**, not a single object. Optional fields can be omitted.
 [
   {
     "jobTitle": "Frontend Developer",
+    "createdBy": 7,
     "industry": "Information Technology",
     "employmentType": "FULL_TIME",
     "workMode": "REMOTE",
@@ -139,6 +154,7 @@ Body: a JSON **array**, not a single object. Optional fields can be omitted.
   },
   {
     "jobTitle": "QA Engineer",
+    "createdBy": 8,
     "industry": "Information Technology",
     "employmentType": "FULL_TIME",
     "workMode": "ONSITE",
@@ -173,6 +189,13 @@ Expected: **204 No Content**, with an empty response body.
 
 This sets `isDeleted=true`. The database record remains, but list and read operations exclude it. Calling GET, PUT, or DELETE for the deleted ID returns **404 Not Found**.
 
+## Check that updates preserve the creator
+
+1. Create a job using section 1 with `"createdBy": 7` and note the returned `jobId`.
+2. Get that ID and confirm the response has `"createdBy": 7`.
+3. Update that ID using the complete body in section 4, which does not send `createdBy`.
+4. Confirm both the update response and the next GET response still have `"createdBy": 7`.
+
 ## 7. Validation tests
 
 Use the create sample from section 1 and change one value per request:
@@ -182,6 +205,8 @@ Use the create sample from section 1 and change one value per request:
 | Set `jobTitle` to `""` | 400 |
 | Set `email` to `"invalid-email"` | 400 |
 | Remove `salaryVisible` | 400 |
+| Omit `createdBy` on create | 201; creator is stored as null |
+| Set `createdBy` to `"not-a-number"` | 400 |
 | Set `salaryVisible` to `false` | 201; valid input |
 | Set `salaryMin` to `"-1.00"` | 400 |
 | Set `salaryMin` to `"2000.00"` while max remains `"1500.00"` | 400 |
@@ -195,6 +220,7 @@ Each successful create test creates a new record with its own ID.
 
 ## Field rules
 
+- `createdBy` is an optional numeric `Long` supplied in the create JSON. It is returned in responses and preserved on updates. It is request-provided metadata, not an authenticated identity.
 - Required: `jobTitle`, `contactNumber`, `email`, `dateline`, `salaryType`, `salaryMin`, `salaryMax`, `currency`, `salaryVisible`, `description`, and `requirements`.
 - Keep the spelling `dateline` and use `YYYY-MM-DD`.
 - Decimal strings are accepted from the frontend. Responses use JSON numbers.

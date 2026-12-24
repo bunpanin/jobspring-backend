@@ -28,6 +28,7 @@ public record JobResponse(
     String description,
     String requirements,
     LocalDateTime createdAt,
-    LocalDateTime updatedAt
+    LocalDateTime updatedAt,
+    Long createdBy
 ) {
 }

@@ -94,6 +94,7 @@ public class JobServiceImpl implements JobService {
         validateSalaryRange(request.salaryMin(), request.salaryMax());
 
         return Job.builder()
+            .createdBy(request.createdBy())
             .jobTitle(request.jobTitle().trim())
             .industry(normalizeOptional(request.industry()))
             .employmentType(normalizeOptional(request.employmentType()))
@@ -185,7 +186,8 @@ public class JobServiceImpl implements JobService {
             job.getDescription(),
             job.getRequirements(),
             job.getCreatedAt(),
-            job.getUpdatedAt()
+            job.getUpdatedAt(),
+            job.getCreatedBy()
         );
     }
 }

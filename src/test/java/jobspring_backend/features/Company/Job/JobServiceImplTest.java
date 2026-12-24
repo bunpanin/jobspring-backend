@@ -44,6 +44,7 @@ class JobServiceImplTest {
         JobResponse result = service(repository).create(create(" Backend Developer ", "800", "1500", List.of(" Insurance ")));
 
         assertEquals(42L, result.jobId());
+        assertEquals(7L, result.createdBy());
         assertEquals("Backend Developer", result.jobTitle());
         assertEquals("IT", result.industry());
         assertEquals("MONTHLY", result.salaryType());
@@ -141,6 +142,7 @@ class JobServiceImplTest {
         assertEquals(List.of(), job.getAdditionalBenefits());
         assertEquals(job.getCreatedAt(), result.createdAt());
         assertNotNull(result.updatedAt());
+        assertEquals(7L, result.createdBy());
     }
 
     @Test
@@ -192,7 +194,7 @@ class JobServiceImplTest {
             "careers@example.com", " Phnom Penh ", " Toul Kork ", LocalDate.of(2027, 1, 31),
             " Office ", new BigDecimal("11.5564"), new BigDecimal("104.9282"), " MONTHLY ",
             new BigDecimal(min), new BigDecimal(max), " USD ", false, benefits,
-            " Build APIs ", " Java experience ");
+            " Build APIs ", " Java experience ", 7L);
     }
 
     private UpdateJobRequest update(String title, String min, String max) {
@@ -202,7 +204,7 @@ class JobServiceImplTest {
     }
 
     private Job job(Long id) {
-        Job job = Job.builder().jobId(id).jobTitle("Old title").industry("IT")
+        Job job = Job.builder().jobId(id).createdBy(7L).jobTitle("Old title").industry("IT")
             .contactNumber("012345678").email("hr@example.com").dateline(LocalDate.of(2027, 1, 31))
             .location("Old location").latitude(new BigDecimal("11.5")).longitude(new BigDecimal("104.9"))
             .salaryType("MONTHLY").salaryMin(new BigDecimal("800")).salaryMax(new BigDecimal("1500"))
