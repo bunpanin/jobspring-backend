@@ -78,8 +78,6 @@ public record CreateJobRequest(
     @NotBlank(message = "Requirements are required")
     String requirements,
 
-    Long createdBy,
-
     @NotNull(message = "Company ID is required")
     @Positive(message = "Company ID must be positive")
     Long companyId

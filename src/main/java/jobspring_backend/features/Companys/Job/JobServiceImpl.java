@@ -106,7 +106,6 @@ public class JobServiceImpl implements JobService {
 
         return Job.builder()
             .company(findCompany(request.companyId()))
-            .createdBy(request.createdBy())
             .jobTitle(request.jobTitle().trim())
             .industry(normalizeOptional(request.industry()))
             .employmentType(normalizeOptional(request.employmentType()))
@@ -209,7 +208,6 @@ public class JobServiceImpl implements JobService {
             job.getRequirements(),
             job.getCreatedAt(),
             job.getUpdatedAt(),
-            job.getCreatedBy(),
             job.getCompany() == null ? null : job.getCompany().getCompanyId()
         );
     }

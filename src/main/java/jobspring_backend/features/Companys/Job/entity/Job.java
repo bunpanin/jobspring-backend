@@ -29,9 +29,6 @@ public class Job {
     @JoinColumn(name = "company_id")
     private Company company;
 
-    @Column(name = "created_by", length = 100)
-    private Long createdBy;
-
     @NotBlank(message = "Job title is required")
     @Size(max = 200)
     @Column(name = "job_title", nullable = false, length = 200)
