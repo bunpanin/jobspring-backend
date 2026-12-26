@@ -10,4 +10,5 @@ public interface JobRepository extends JpaRepository<Job, Long> {
 
     List<Job> findAllByIsDeletedFalseOrderByJobIdDesc();
     Optional<Job> findByJobIdAndIsDeletedFalse(Long jobId);
+    List<Job> findAllByCompany_CompanyIdAndIsDeletedFalseOrderByJobIdDesc(Long companyId);
 }

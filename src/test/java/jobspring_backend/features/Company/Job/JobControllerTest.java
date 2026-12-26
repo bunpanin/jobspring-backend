@@ -2,6 +2,8 @@ package jobspring_backend.features.Company.Job;
 
 import jakarta.validation.Validation;
 import jakarta.validation.ValidatorFactory;
+import jobspring_backend.features.Companys.Company.CompanyRepository;
+import jobspring_backend.features.Companys.Company.entity.Company;
 import jobspring_backend.features.Companys.Job.JobController;
 import jobspring_backend.features.Companys.Job.JobRepository;
 import jobspring_backend.features.Companys.Job.JobServiceImpl;
@@ -32,7 +34,7 @@ class JobControllerTest {
     private static final ValidatorFactory VALIDATION = Validation.buildDefaultValidatorFactory();
     private static final String BODY = """
         {
-          "jobTitle":"Backend Developer", "industry":"IT", "employmentType":"FULL_TIME",
+          "companyId":1, "jobTitle":"Backend Developer", "industry":"IT", "employmentType":"FULL_TIME",
           "workMode":"ONSITE", "contactNumber":"012345678", "email":"careers@example.com",
           "province":"Phnom Penh", "khan":"Toul Kork", "dateline":"2027-01-31",
           "location":"Office", "latitude":"11.5564", "longitude":null,
@@ -53,7 +55,7 @@ class JobControllerTest {
 
         mvc.perform(post("/api/v1/Job").contentType(MediaType.APPLICATION_JSON).content(BODY))
             .andExpect(status().isCreated()).andExpect(jsonPath("jobId").value(1))
-            .andExpect(jsonPath("salaryVisible").value(false))
+            .andExpect(jsonPath("salaryVisible").value(false)).andExpect(jsonPath("companyId").value(1))
             .andExpect(jsonPath("salaryMin").value(800.0))
             .andExpect(jsonPath("dateline").value("2027-01-31"))
             .andExpect(jsonPath("additionalBenefits[1]").value("Lunch"));
@@ -131,8 +133,58 @@ class JobControllerTest {
             .andExpect(jsonPath("$[1].createdBy").value(8));
     }
 
+    @Test
+    void getByCompanyIdFiltersJobsAndExcludesDeletedJobs() throws Exception {
+        MockMvc mvc = mvc();
+        mvc.perform(post("/api/v1/Job").contentType(MediaType.APPLICATION_JSON).content(BODY))
+            .andExpect(status().isCreated());
+        mvc.perform(post("/api/v1/Job").contentType(MediaType.APPLICATION_JSON)
+                .content(BODY.replace("\"companyId\":1", "\"companyId\":2")))
+            .andExpect(status().isCreated());
+        mvc.perform(post("/api/v1/Job").contentType(MediaType.APPLICATION_JSON).content(BODY))
+            .andExpect(status().isCreated());
+
+        mvc.perform(get("/api/v1/Job/company/1"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2))
+            .andExpect(jsonPath("$[0].jobId").value(3)).andExpect(jsonPath("$[1].jobId").value(1));
+        mvc.perform(delete("/api/v1/Job/3")).andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/Job/company/1"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].companyId").value(1));
+        mvc.perform(get("/api/v1/Job/company/2"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].jobId").value(2));
+        mvc.perform(get("/api/v1/Job/company/3"))
+            .andExpect(status().isOk()).andExpect(content().json("[]"));
+        mvc.perform(get("/api/v1/Job/company/99")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/Job/company/0")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void jobCreationRequiresAnActiveCompanyAndInvalidBatchWritesNothing() throws Exception {
+        MockMvc mvc = mvc();
+        mvc.perform(post("/api/v1/Job").contentType(MediaType.APPLICATION_JSON)
+                .content(BODY.replace("\"companyId\":1,", "")))
+            .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/Job").contentType(MediaType.APPLICATION_JSON)
+                .content(BODY.replace("\"companyId\":1", "\"companyId\":0")))
+            .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/Job").contentType(MediaType.APPLICATION_JSON)
+                .content(BODY.replace("\"companyId\":1", "\"companyId\":99")))
+            .andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/Job/multiple").contentType(MediaType.APPLICATION_JSON)
+                .content("[" + BODY + "," + BODY.replace("\"companyId\":1", "\"companyId\":99") + "]"))
+            .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/Job")).andExpect(status().isOk()).andExpect(content().json("[]"));
+    }
+
     private MockMvc mvc() {
         JobRepository repository = mock(JobRepository.class);
+        CompanyRepository companies = mock(CompanyRepository.class);
+        for (long id : new long[]{1L, 2L, 3L}) {
+            when(companies.findByCompanyIdAndIsDeletedFalse(id))
+                .thenReturn(Optional.of(Company.builder().companyId(id).isDeleted(false).build()));
+        }
         Map<Long, Job> rows = new HashMap<>();
         when(repository.save(any(Job.class))).thenAnswer(invocation -> {
             Job job = invocation.getArgument(0);
@@ -151,7 +203,12 @@ class JobControllerTest {
             Optional.ofNullable(rows.get(invocation.<Long>getArgument(0))).filter(job -> !job.isDeleted()));
         when(repository.findAllByIsDeletedFalseOrderByJobIdDesc()).thenAnswer(invocation -> rows.values().stream()
             .filter(job -> !job.isDeleted()).sorted(Comparator.comparing(Job::getJobId).reversed()).toList());
-        return MockMvcBuilders.standaloneSetup(new JobController(new JobServiceImpl(repository, VALIDATION.getValidator())))
+        when(repository.findAllByCompany_CompanyIdAndIsDeletedFalseOrderByJobIdDesc(anyLong()))
+            .thenAnswer(invocation -> rows.values().stream()
+                .filter(job -> !job.isDeleted() && job.getCompany() != null
+                    && job.getCompany().getCompanyId().equals(invocation.<Long>getArgument(0)))
+                .sorted(Comparator.comparing(Job::getJobId).reversed()).toList());
+        return MockMvcBuilders.standaloneSetup(new JobController(new JobServiceImpl(repository, companies, VALIDATION.getValidator())))
             .setValidator(new SpringValidatorAdapter(VALIDATION.getValidator())).build();
     }
 }

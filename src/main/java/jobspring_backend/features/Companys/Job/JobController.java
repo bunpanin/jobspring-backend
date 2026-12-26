@@ -40,6 +40,11 @@ public class JobController {
         return ResponseEntity.ok(service.getById(id));
     }
 
+    @GetMapping("/company/{companyId}")
+    public ResponseEntity<List<JobResponse>> getByCompanyId(@PathVariable Long companyId) {
+        return ResponseEntity.ok(service.getByCompanyId(companyId));
+    }
+
     @PutMapping("/{id}")
     public ResponseEntity<JobResponse> update(
         @PathVariable Long id,

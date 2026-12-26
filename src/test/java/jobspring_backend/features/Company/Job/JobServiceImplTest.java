@@ -2,6 +2,8 @@ package jobspring_backend.features.Company.Job;
 
 import jakarta.validation.Validation;
 import jakarta.validation.ValidatorFactory;
+import jobspring_backend.features.Companys.Company.CompanyRepository;
+import jobspring_backend.features.Companys.Company.entity.Company;
 import jobspring_backend.features.Companys.Job.JobRepository;
 import jobspring_backend.features.Companys.Job.JobServiceImpl;
 import jobspring_backend.features.Companys.Job.dto.requests.CreateJobRequest;
@@ -47,6 +49,7 @@ class JobServiceImplTest {
 
         assertEquals(42L, result.jobId());
         assertEquals(7L, result.createdBy());
+        assertEquals(1L, result.companyId());
         assertEquals("Backend Developer", result.jobTitle());
         assertEquals("IT", result.industry());
         assertEquals("MONTHLY", result.salaryType());
@@ -145,6 +148,7 @@ class JobServiceImplTest {
         assertEquals(job.getCreatedAt(), result.createdAt());
         assertNotNull(result.updatedAt());
         assertEquals(7L, result.createdBy());
+        assertEquals(1L, result.companyId());
     }
 
     @Test
@@ -183,8 +187,62 @@ class JobServiceImplTest {
             () -> service.delete(99L)).getStatusCode());
     }
 
+    @Test
+    void getByCompanyIdChecksTheCompanyAndMapsItsActiveJobs() {
+        JobRepository jobs = mock(JobRepository.class);
+        CompanyRepository companies = mock(CompanyRepository.class);
+        when(companies.findByCompanyIdAndIsDeletedFalse(1L))
+            .thenReturn(Optional.of(Company.builder().companyId(1L).build()));
+        when(companies.findByCompanyIdAndIsDeletedFalse(2L))
+            .thenReturn(Optional.of(Company.builder().companyId(2L).build()));
+        when(jobs.findAllByCompany_CompanyIdAndIsDeletedFalseOrderByJobIdDesc(1L))
+            .thenReturn(List.of(job(2L), job(1L)));
+        JobServiceImpl service = new JobServiceImpl(jobs, companies, VALIDATION.getValidator());
+
+        List<JobResponse> result = service.getByCompanyId(1L);
+
+        assertEquals(List.of(2L, 1L), result.stream().map(JobResponse::jobId).toList());
+        assertTrue(result.stream().allMatch(response -> response.companyId().equals(1L)));
+        assertTrue(service.getByCompanyId(2L).isEmpty());
+        assertBadRequest(() -> service.getByCompanyId(null));
+        assertBadRequest(() -> service.getByCompanyId(0L));
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
+            () -> service.getByCompanyId(99L)).getStatusCode());
+    }
+
+    @Test
+    void missingCompanyPreventsSingleAndBatchWrites() {
+        JobRepository jobs = mock(JobRepository.class);
+        CompanyRepository companies = mock(CompanyRepository.class);
+        when(companies.findByCompanyIdAndIsDeletedFalse(1L))
+            .thenReturn(Optional.of(Company.builder().companyId(1L).build()));
+        JobServiceImpl service = new JobServiceImpl(jobs, companies, VALIDATION.getValidator());
+
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
+            () -> service.create(create("Java", "800", "1500", List.of(), 99L))).getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
+            () -> service.createMultiple(List.of(
+                create("Java", "800", "1500", List.of(), 1L),
+                create("React", "800", "1500", List.of(), 99L)
+            ))).getStatusCode());
+        verifyNoInteractions(jobs);
+    }
+
+    @Test
+    void legacyJobsWithoutACompanyRemainReadable() {
+        JobRepository jobs = mock(JobRepository.class);
+        Job legacy = job(1L);
+        legacy.setCompany(null);
+        when(jobs.findByJobIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(legacy));
+
+        assertNull(service(jobs).getById(1L).companyId());
+    }
+
     private JobServiceImpl service(JobRepository repository) {
-        return new JobServiceImpl(repository, VALIDATION.getValidator());
+        CompanyRepository companies = mock(CompanyRepository.class);
+        when(companies.findByCompanyIdAndIsDeletedFalse(1L))
+            .thenReturn(Optional.of(Company.builder().companyId(1L).isDeleted(false).build()));
+        return new JobServiceImpl(repository, companies, VALIDATION.getValidator());
     }
 
     private void assertBadRequest(Runnable action) {
@@ -192,11 +250,15 @@ class JobServiceImplTest {
     }
 
     private CreateJobRequest create(String title, String min, String max, List<String> benefits) {
+        return create(title, min, max, benefits, 1L);
+    }
+
+    private CreateJobRequest create(String title, String min, String max, List<String> benefits, Long companyId) {
         return new CreateJobRequest(title, " IT ", " FULL_TIME ", " ONSITE ", "012345678",
             "careers@example.com", " Phnom Penh ", " Toul Kork ", LocalDate.of(2027, 1, 31),
             " Office ", new BigDecimal("11.5564"), new BigDecimal("104.9282"), " MONTHLY ",
             new BigDecimal(min), new BigDecimal(max), " USD ", false, benefits,
-            " Build APIs ", " Java experience ", 7L);
+            " Build APIs ", " Java experience ", 7L, companyId);
     }
 
     private UpdateJobRequest update(String title, String min, String max) {
@@ -206,7 +268,7 @@ class JobServiceImplTest {
     }
 
     private Job job(Long id) {
-        Job job = Job.builder().jobId(id).createdBy(7L).jobTitle("Old title").industry("IT")
+        Job job = Job.builder().jobId(id).company(Company.builder().companyId(1L).build()).createdBy(7L).jobTitle("Old title").industry("IT")
             .contactNumber("012345678").email("hr@example.com").dateline(LocalDate.of(2027, 1, 31))
             .location("Old location").latitude(new BigDecimal("11.5")).longitude(new BigDecimal("104.9"))
             .salaryType("MONTHLY").salaryMin(new BigDecimal("800")).salaryMax(new BigDecimal("1500"))

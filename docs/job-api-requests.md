@@ -29,6 +29,16 @@ For **GET** and **DELETE**, select **Body > none**.
 
 The field is optional. Omitting it on creation stores `null`. It is currently request-provided metadata; it is not derived from a logged-in user.
 
+## Company assignment (`companyId`)
+
+Creating a job now requires a positive `companyId` for an existing active company.
+First create a company using the Company API and use its returned `companyId`.
+The samples use IDs `1` and `2`; replace them with your actual company IDs.
+
+Every object in a bulk create request must include its own `companyId`. Missing or nonpositive
+company IDs return HTTP 400. A missing or deleted company returns HTTP 404.
+Responses include `companyId`, and updates preserve the original company.
+
 ## 1. Create one job
 
 ```text
@@ -39,6 +49,7 @@ Body:
 
 ```json
 {
+  "companyId": 1,
   "jobTitle": "Backend Developer",
   "createdBy": 7,
   "industry": "Information Technology",
@@ -57,7 +68,10 @@ Body:
   "salaryMax": "1500.00",
   "currency": "USD",
   "salaryVisible": true,
-  "additionalBenefits": ["Health insurance", "Lunch allowance"],
+  "additionalBenefits": [
+    "Health insurance",
+    "Lunch allowance"
+  ],
   "description": "Develop REST APIs using Java, Spring Boot, and PostgreSQL.",
   "requirements": "Experience with Java, REST APIs, SQL, and Git."
 }
@@ -74,6 +88,21 @@ GET http://localhost:9090/api/v1/Job
 Body: **none**.
 
 Expected: **200 OK**, with a JSON array of active jobs ordered by newest ID first. An empty list returns `[]`.
+
+## Get jobs by company
+
+```text
+GET http://localhost:9090/api/v1/Job/company/1
+```
+
+Body: **none**. Replace `1` with an active company's ID.
+
+Expected: **200 OK** with only that company's non-deleted jobs, newest job ID first.
+An existing company with no active jobs returns `[]`. A missing or deleted company returns
+**404 Not Found**; a nonpositive company ID returns **400 Bad Request**.
+
+Older jobs without a company reference remain readable through the existing endpoints with
+`companyId=null`. They are excluded from company-filtered results until assigned to a company.
 
 ## 3. Get one job
 
@@ -112,7 +141,11 @@ Body:
   "salaryMax": "2000.00",
   "currency": "USD",
   "salaryVisible": false,
-  "additionalBenefits": ["Health insurance", "Annual bonus", "Training budget"],
+  "additionalBenefits": [
+    "Health insurance",
+    "Annual bonus",
+    "Training budget"
+  ],
   "description": "Design backend services, review code, and mentor junior developers.",
   "requirements": "At least 3 years of Java and Spring Boot experience, with strong SQL knowledge."
 }
@@ -120,7 +153,7 @@ Body:
 
 Expected: **200 OK**, with updated job details.
 
-`PUT` replaces the full form. Include every required field. Omitted optional fields are cleared; omitted or null benefits become `[]`. The job ID, original `createdBy`, and creation timestamp are retained. `UpdateJobRequest` does not contain a `createdBy` field.
+`PUT` replaces the full form. Include every required field. Omitted optional fields are cleared; omitted or null benefits become `[]`. The job ID, original `createdBy`, `companyId`, and creation timestamp are retained. Leave `createdBy` and `companyId` out of the update body.
 
 ## 5. Create multiple jobs
 
@@ -133,6 +166,7 @@ Body: a JSON **array**, not a single object. Optional fields can be omitted.
 ```json
 [
   {
+    "companyId": 1,
     "jobTitle": "Frontend Developer",
     "createdBy": 7,
     "industry": "Information Technology",
@@ -148,11 +182,14 @@ Body: a JSON **array**, not a single object. Optional fields can be omitted.
     "salaryMax": "1300.00",
     "currency": "USD",
     "salaryVisible": true,
-    "additionalBenefits": ["Internet allowance"],
+    "additionalBenefits": [
+      "Internet allowance"
+    ],
     "description": "Build responsive web interfaces using React and TypeScript.",
     "requirements": "Experience with React, TypeScript, HTML, and CSS."
   },
   {
+    "companyId": 2,
     "jobTitle": "QA Engineer",
     "createdBy": 8,
     "industry": "Information Technology",
@@ -205,6 +242,8 @@ Use the create sample from section 1 and change one value per request:
 | Set `jobTitle` to `""` | 400 |
 | Set `email` to `"invalid-email"` | 400 |
 | Remove `salaryVisible` | 400 |
+| Remove `companyId` on create | 400 |
+| Use a nonexistent or deleted `companyId` | 404 |
 | Omit `createdBy` on create | 201; creator is stored as null |
 | Set `createdBy` to `"not-a-number"` | 400 |
 | Set `salaryVisible` to `false` | 201; valid input |
@@ -220,8 +259,10 @@ Each successful create test creates a new record with its own ID.
 
 ## Field rules
 
+- Create additionally requires `companyId`; update preserves the existing company.
+
 - `createdBy` is an optional numeric `Long` supplied in the create JSON. It is returned in responses and preserved on updates. It is request-provided metadata, not an authenticated identity.
-- Required: `jobTitle`, `contactNumber`, `email`, `dateline`, `salaryType`, `salaryMin`, `salaryMax`, `currency`, `salaryVisible`, `description`, and `requirements`.
+- Required for both create and update: `jobTitle`, `contactNumber`, `email`, `dateline`, `salaryType`, `salaryMin`, `salaryMax`, `currency`, `salaryVisible`, `description`, and `requirements`.
 - Keep the spelling `dateline` and use `YYYY-MM-DD`.
 - Decimal strings are accepted from the frontend. Responses use JSON numbers.
 - Salaries must be nonnegative, with at most 13 integer digits and 2 fractional digits. Maximum salary must be at least the minimum. Zero is valid.

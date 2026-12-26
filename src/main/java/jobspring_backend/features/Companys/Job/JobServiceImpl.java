@@ -1,6 +1,8 @@
 package jobspring_backend.features.Companys.Job;
 
 import jakarta.validation.Validator;
+import jobspring_backend.features.Companys.Company.CompanyRepository;
+import jobspring_backend.features.Companys.Company.entity.Company;
 import jobspring_backend.features.Companys.Job.dto.requests.CreateJobRequest;
 import jobspring_backend.features.Companys.Job.dto.requests.UpdateJobRequest;
 import jobspring_backend.features.Companys.Job.dto.responses.JobResponse;
@@ -24,6 +26,7 @@ import java.util.stream.Collectors;
 public class JobServiceImpl implements JobService {
 
     private final JobRepository jobRepository;
+    private final CompanyRepository companyRepository;
     private final Validator validator;
 
     @Override
@@ -51,6 +54,14 @@ public class JobServiceImpl implements JobService {
     @Transactional(readOnly = true)
     public JobResponse getById(Long id) {
         return mapToResponse(findJob(id));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<JobResponse> getByCompanyId(Long companyId) {
+        findCompany(companyId);
+        return jobRepository.findAllByCompany_CompanyIdAndIsDeletedFalseOrderByJobIdDesc(companyId)
+            .stream().map(this::mapToResponse).toList();
     }
 
     @Override
@@ -94,6 +105,7 @@ public class JobServiceImpl implements JobService {
         validateSalaryRange(request.salaryMin(), request.salaryMax());
 
         return Job.builder()
+            .company(findCompany(request.companyId()))
             .createdBy(request.createdBy())
             .jobTitle(request.jobTitle().trim())
             .industry(normalizeOptional(request.industry()))
@@ -162,6 +174,16 @@ public class JobServiceImpl implements JobService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Job not found with ID: " + id));
     }
 
+    private Company findCompany(Long companyId) {
+        if (companyId == null || companyId <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Company ID must be positive");
+        }
+        return companyRepository.findByCompanyIdAndIsDeletedFalse(companyId)
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "Company not found with ID: " + companyId
+            ));
+    }
+
     private JobResponse mapToResponse(Job job) {
         return new JobResponse(
             job.getJobId(),
@@ -187,7 +209,8 @@ public class JobServiceImpl implements JobService {
             job.getRequirements(),
             job.getCreatedAt(),
             job.getUpdatedAt(),
-            job.getCreatedBy()
+            job.getCreatedBy(),
+            job.getCompany() == null ? null : job.getCompany().getCompanyId()
         );
     }
 }

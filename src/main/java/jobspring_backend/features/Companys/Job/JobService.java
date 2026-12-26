@@ -12,6 +12,7 @@ public interface JobService {
     List<JobResponse> createMultiple(List<CreateJobRequest> requests);
     List<JobResponse> getAll();
     JobResponse getById(Long id);
+    List<JobResponse> getByCompanyId(Long companyId);
     JobResponse update(Long id, UpdateJobRequest request);
     void delete(Long id);
 }

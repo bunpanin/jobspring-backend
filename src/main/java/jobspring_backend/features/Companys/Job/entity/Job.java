@@ -2,6 +2,7 @@ package jobspring_backend.features.Companys.Job.entity;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
+import jobspring_backend.features.Companys.Company.entity.Company;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -23,6 +24,10 @@ public class Job {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "job_id")
     private Long jobId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "company_id")
+    private Company company;
 
     @Column(name = "created_by", length = 100)
     private Long createdBy;
